@@ -1,6 +1,6 @@
 // Service worker minimal : l'app s'ouvre même sans réseau (dernière version vue).
 // Réseau d'abord, pour que chaque mise à jour publiée arrive tout de suite.
-const CACHE = 'nous-deux-v2';
+const CACHE = 'nous-deux-v3';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Nous deux', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Chez nous', {
     body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || '#accueil' }
   }));
 });

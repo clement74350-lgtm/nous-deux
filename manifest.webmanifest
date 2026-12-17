@@ -1,7 +1,7 @@
 {
-  "name": "Nous deux",
-  "short_name": "Nous deux",
-  "description": "Agenda, listes, dépenses et petits mots, à deux.",
+  "name": "Chez nous",
+  "short_name": "Chez nous",
+  "description": "Agenda, listes, budget et petits mots, à partager.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

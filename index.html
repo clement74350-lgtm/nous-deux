@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nous deux</title>
+<title>Chez nous</title>
 <meta name="theme-color" content="#5f8fd3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Nous deux">
+<meta name="apple-mobile-web-app-title" content="Chez nous">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -315,7 +315,7 @@ body[data-view=auth]{background:linear-gradient(180deg,var(--sky1) 0,var(--sky2)
 <button data-go="accueil" aria-label="Accueil"><svg viewBox="0 0 24 24"><path d="M4 10.2 12 4l8 6.2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 14.2c1.7 1.5 4.3 1.5 6 0"/></svg></button>
 <button data-go="agenda" aria-label="Agenda"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/></svg></button>
 <button data-go="listes" aria-label="Listes"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.5 2.5 5-5.5"/></svg></button>
-<button data-go="depenses" aria-label="Dépenses"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14.5" rx="3.5"/><path d="M3.5 10.5H8a4 4 0 0 0 8 0h4.5"/></svg></button>
+<button data-go="depenses" aria-label="Budget"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14.5" rx="3.5"/><path d="M3.5 10.5H8a4 4 0 0 0 8 0h4.5"/></svg></button>
 </nav>
 <div id="sheet" hidden><div id="scrim"></div><section class="sh" role="dialog" aria-modal="true" aria-labelledby="sh-t">
 <div class="shh"><button class="rb" id="sh-x" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="sh-t"></h2><button class="rb" id="sh-ok" aria-label="Enregistrer"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button><span class="sp" id="sh-sp"></span></div>
@@ -396,7 +396,7 @@ bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c
 };
 
 /* ---------- données ---------- */
-const DEF={name:'Nous deux',cur:'EUR',since:new Date().toISOString().slice(0,10),a:{name:'Moi',color:'#2f6fed'},b:{name:'Toi',color:'#ef6a8a'}};
+const DEF={name:'Chez nous',cur:'EUR',since:new Date().toISOString().slice(0,10),a:{name:'Moi',color:'#2f6fed'},b:{name:'Toi',color:'#ef6a8a'}};
 const COLL=['events','lists','items','expenses','notes','ideas','templates','dates','chores'];
 const S={space:null};COLL.forEach(c=>S[c]={});
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:null;
@@ -514,7 +514,7 @@ ${hn?.text?`<div class="who">${av(o)} ${esc(P(o).name)} · ${esc(ago(hn.t))}</di
 <div class="act"><span class="mine">${mn?.text?`Ton mot : ${esc(mn.text)}${mn.heart?' ❤️':''}`:esc(kind().mot)}</span><button class="lk" data-act="mot">${mn?.text?'Changer':'Écrire'}</button></div></section>
 <section class="card"><h3>Calendrier</h3>${up.length?up.map(([e,d])=>evRow(e,d,true)).join(''):`<div class="cempty">Rien de prévu pour l'instant.<button data-act="newev">Ajouter</button></div>`}<button class="more" data-go="agenda">${I.grid}Voir plus</button></section>
 <section class="card"><h3>Listes</h3>${ls.length?ls.map(liRow).join(''):`<div class="cempty">Aucune liste.<button data-act="newlist">Créer</button></div>`}<button class="more" data-go="listes">${I.grid}Voir plus</button></section>
-<section class="card"><h3>Dépenses</h3><div class="sum">Ce mois-ci<b>${esc(money(tot))}</b></div>${last.map(exRow).join('')||`<div class="cempty">Aucune dépense ce mois-ci.<button data-act="newexp">Ajouter</button></div>`}<button class="more" data-go="depenses">${I.grid}Voir plus</button></section>
+<section class="card"><h3>Budget</h3><div class="sum">Ce mois-ci<b>${esc(money(tot))}</b></div>${last.map(exRow).join('')||`<div class="cempty">Aucune dépense ce mois-ci.<button data-act="newexp">Ajouter</button></div>`}<button class="more" data-go="depenses">${I.grid}Voir plus</button></section>
 ${homeChores()}
 <section class="card"><h3>Idées de sorties</h3><button class="dice" data-act="surprise">${I.dice}Surprends-nous</button><div class="cempty" style="padding-top:0">${ideas.length?plural(ideas.length,'idée')+' en attente':'Aucune idée pour l\'instant.'}<button data-go="idees">${ideas.length?'Voir':'Ajouter'}</button></div></section>
 ${homeMem()}
@@ -563,7 +563,7 @@ ${ui.reorder?`<div class="reo">Utilise ↑ ↓ pour changer l'ordre<button class
 ${it.length?it.map(i=>{const k=act.indexOf(i);return`<div class="item${i.done?' done':''}"><button class="ck" data-item="${esc(i.id)}" role="checkbox" aria-checked="${!!i.done}" aria-label="${esc(i.text)}"><span>${i.done?I.tick:''}</span></button><button class="tx" data-iedit="${esc(i.id)}"><span>${i.qty?`<b class="qty">${esc(i.qty)}</b>`:''}${esc(i.text)}${i.by&&!i.done&&!ui.reorder?av(i.by):''}</span>${i.note?`<small>${esc(i.note)}</small>`:''}</button>${ui.reorder&&!i.done?`<button class="ib" data-mv="-1" data-id="${esc(i.id)}" aria-label="Monter" ${k===0?'disabled style="opacity:.3"':''}>${I.up}</button><button class="ib" data-mv="1" data-id="${esc(i.id)}" aria-label="Descendre" ${k===act.length-1?'disabled style="opacity:.3"':''}>${I.down}</button>`:''}</div>`}).join(''):`<p class="note" style="margin-top:30px">Liste vide : ajoutez un premier élément en bas.${dict?' Le micro permet de dicter plusieurs éléments d\'un coup.':''}</p>`}`}
 
 function vMoney(){const mkk=ui.mMonth,[y,m]=mkk.split('-').map(Number),mx=exps().filter(x=>(x.date||'').slice(0,7)===mkk).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.t||0)-(a.t||0)),tot=mx.reduce((a,x)=>a+(+x.amount||0),0),bal=balance();
- let h=`<header class="top"><button class="rb" data-go="accueil" aria-label="Retour">${I.back}</button><h1>Dépenses</h1><div class="pill"><button data-act="search-ex" aria-label="Rechercher">${I.search}</button><button data-act="newexp" aria-label="Nouvelle dépense">${I.plus}</button></div></header>
+ let h=`<header class="top"><button class="rb" data-go="accueil" aria-label="Retour">${I.back}</button><h1>Budget</h1><div class="pill"><button data-act="search-ex" aria-label="Rechercher">${I.search}</button><button data-act="newexp" aria-label="Nouvelle dépense">${I.plus}</button></div></header>
 <div class="tot"><div class="mn"><button data-act="mprev" aria-label="Mois précédent">${I.back}</button>Dépenses de ${MOIS[m-1]}${y!==new Date().getFullYear()?' '+y:''}<button data-act="mnext" aria-label="Mois suivant">${I.next}</button></div><b>${esc(money(tot))}</b></div>
 <div class="tabs" role="tablist"><button role="tab" class="${ui.mTab==='exp'?'on':''}" data-tab="exp">Dépenses</button><button role="tab" class="${ui.mTab==='owe'?'on':''}" data-tab="owe">À régler${Math.abs(bal)>=1?'<i></i>':''}</button></div>`;
  if(ui.mTab==='exp'){if(!mx.length)return h+`<div class="empty" style="padding-top:10px">${I.wallet}<h4>Aucune dépense</h4><p>Ajoutez votre première dépense pour suivre ce que vous payez à deux.</p>${sugBox('ex')}</div>`;
@@ -643,7 +643,7 @@ function viewPhoto(id,i){const e=S.events[id],u=e?.photos?.[i];if(!u)return;shee
 async function addMemories(id,files){files=[...(files||[])].slice(0,20);if(!files.length)return;if(local)return toast('Photos : disponibles une fois connecté.');let ok=0;toast('Envoi de '+plural(files.length,'photo')+'…');
  for(const f of files){try{const c=await scaled(f,1600),blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),u=await upload(blob,'souvenir-'+id);const e=S.events[id];if(!e)return;put('events',{...e,photos:[...(e.photos||[]),u].slice(-60),pby:me(),pt:Date.now()});ok++}catch(x){console.warn(x)}}
  toast(ok?plural(ok,'photo')+' ajoutée'+(ok>1?'s':''):'Photos non envoyées, réessaie.');if(!$('#sheet').hidden&&S.events[id]){closeSheet();evDetail(id)}}
-function icsText(e){const f=x=>x.replace(/-/g,''),es=x=>String(x||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m),end=eEnd(e),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nous deux//FR','BEGIN:VEVENT','UID:'+e.id+'@nous-deux','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'];
+function icsText(e){const f=x=>x.replace(/-/g,''),es=x=>String(x||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m),end=eEnd(e),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Chez nous//FR','BEGIN:VEVENT','UID:'+e.id+'@nous-deux','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'];
  if(allDay(e))L.push('DTSTART;VALUE=DATE:'+f(e.date),'DTEND;VALUE=DATE:'+f(addD(end,1)));else L.push('DTSTART;TZID=Europe/Paris:'+f(e.date)+'T'+e.start.replace(':','')+'00','DTEND;TZID=Europe/Paris:'+f(end)+'T'+((e.end&&(end>e.date||e.end>e.start))?e.end:e.start).replace(':','')+'00');
  L.push('SUMMARY:'+es(((e.emoji||'')+' '+e.title).trim()));if(e.place)L.push('LOCATION:'+es(e.place));if(e.note)L.push('DESCRIPTION:'+es(e.note));L.push('END:VEVENT','END:VCALENDAR');return L.join('\r\n')}
 
@@ -823,7 +823,7 @@ function act(a,el){switch(a){
  case'calsub':closeSheet();return calSub();
  case'ntfon':return ntfOn();case'ntfoff':return ntfOff();case'ntftest':return ntfTest();
  case'pwchange':closeSheet();return pwSheet();
- case'sharelink':{const u=inviteLink(),t='Rejoins-moi sur Nous deux '+kind().e+' Code : '+spaceCode;if(navigator.share)return navigator.share({title:'Nous deux',text:t,url:u}).catch(()=>{});return act('copylink')}
+ case'sharelink':{const u=inviteLink(),t='Rejoins-moi sur Chez nous '+kind().e+' Code : '+spaceCode;if(navigator.share)return navigator.share({title:'Chez nous',text:t,url:u}).catch(()=>{});return act('copylink')}
  case'copylink':{const u=inviteLink();navigator.clipboard?.writeText(u).then(()=>toast('Lien copié'),()=>toast(u));return}
  case'autocover':{const e=S.events[el.dataset.id];if(!e)return;put('events',{...e,img:'',imgq:'',imgp:''});closeSheet();return setTimeout(()=>evDetail(e.id),50)}
  case'rmphoto':{const k=el.dataset.k,cur=S.space||{},o={...cur,[k]:{...(cur[k]||{})}};delete o[k].photo;delete o[k].pd;putSpace(o);closeSheet();return toast('Photo retirée')}
@@ -931,7 +931,7 @@ const b64k=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length
 async function curSub(){if(!pushOk())return null;const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null}
 async function ntfUI(){const box=$('#ntf');if(!box)return;
  if(!pushOk()){box.innerHTML=`<p class="note" style="text-align:left;margin:0">${/iPhone|iPad/.test(navigator.userAgent)&&!standalone()?'Sur iPhone, ajoute d\'abord l\'app à l\'écran d\'accueil (Safari → Partager → « Sur l\'écran d\'accueil »), puis ouvre-la depuis son icône et reviens ici.':'Ce navigateur ne gère pas les notifications.'}</p>`;return}
- if(Notification.permission==='denied'){box.innerHTML='<p class="note" style="text-align:left;margin:0">Notifications refusées : réactive-les dans Réglages → Notifications → Nous deux.</p>';return}
+ if(Notification.permission==='denied'){box.innerHTML='<p class="note" style="text-align:left;margin:0">Notifications refusées : réactive-les dans Réglages → Notifications → Chez nous.</p>';return}
  const s=await curSub().catch(()=>null);
  box.innerHTML=s?`<span class="chip" style="--c:#14a37a;align-self:center">Activées</span><button class="btn ghost sm" data-act="ntftest">Tester</button><button class="btn ghost sm" data-act="ntfoff">Désactiver</button>`:`<button class="btn sm" data-act="ntfon">Activer les notifications</button>`}
 async function ntfOn(){try{const p=await Notification.requestPermission();if(p!=='granted'){toast('Notifications non autorisées');return ntfUI()}
@@ -950,7 +950,7 @@ function pwSheet(){sheet('Nouveau mot de passe',`<div class="form"><div class="f
 
 /* ---------- compte et synchronisation ---------- */
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.5-7.5-10A4.2 4.2 0 0 1 12 7.5 4.2 4.2 0 0 1 19.5 10C19.5 15.5 12 20 12 20z"/></svg>';
-function gate(html,cb){ready=false;document.body.dataset.view='auth';$('#composer').hidden=true;$('#main').innerHTML=`<div class="auth"><div class="logo">${HEART}</div><h1>Nous deux</h1>${html}</div>`;cb&&cb()}
+function gate(html,cb){ready=false;document.body.dataset.view='auth';$('#composer').hidden=true;$('#main').innerHTML=`<div class="auth"><div class="logo">${HEART}</div><h1>Chez nous</h1>${html}</div>`;cb&&cb()}
 const urlCode=()=>{const c=new URLSearchParams(location.search).get('code')||'';if(c)try{localStorage.setItem('nd-code',c)}catch(e){}return(c||(()=>{try{return localStorage.getItem('nd-code')||''}catch(e){return''}})()).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)};
 function authScreen(msg){gate(`<p>Votre petit coin à deux.</p><form class="card" id="authf"><label for="a-mail">E-mail</label><input id="a-mail" type="email" autocomplete="username" required>
 <label for="a-pw">Mot de passe</label><input id="a-pw" type="password" autocomplete="current-password" minlength="6" required>

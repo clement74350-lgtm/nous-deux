@@ -1,4 +1,4 @@
-// Nous deux : fonction « notify » (Supabase Edge Function).
+// Chez nous : fonction « notify » (Supabase Edge Function).
 // - notifications push quand l'autre ajoute quelque chose (appelée par la base),
 // - rappels du matin : événements du lendemain, tâches du jour, dates clés,
 // - flux d'agenda (.ics) pour l'abonnement dans Calendrier sur iPhone.
@@ -44,7 +44,7 @@ const KINDS: Record<string, { e: string; u: string; yr: (a: string) => string; b
 async function spaceInfo(space: string) {
   const r = await sql`select data from docs where space_id = ${space} and col = 'space' and id = 'main'`;
   const d = r[0]?.data || {};
-  return { a: String(d.a?.name || "Moi"), b: String(d.b?.name || "Toi"), cur: String(d.cur || "EUR"), since: String(d.since || ""), kind: String(d.kind || "couple"), name: String(d.name || "Nous deux") };
+  return { a: String(d.a?.name || "Moi"), b: String(d.b?.name || "Toi"), cur: String(d.cur || "EUR"), since: String(d.since || ""), kind: String(d.kind || "couple"), name: String(d.name || "Chez nous") };
 }
 
 async function push(space: string, roles: Role[], msg: { title: string; body?: string; url?: string; tag?: string }) {
@@ -187,7 +187,7 @@ async function calendar(token: string, only: string | null) {
     ? await sql`select col, id, data from docs where space_id = ${space} and col = 'events' and id = ${only}`
     : await sql`select col, id, data from docs where space_id = ${space} and col in ('events','dates')`;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nous deux//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${icsEsc(N.name)}`, "X-WR-TIMEZONE:Europe/Paris", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Chez nous//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${icsEsc(N.name)}`, "X-WR-TIMEZONE:Europe/Paris", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
   const RR: Record<string, string> = { week: "WEEKLY", month: "MONTHLY", year: "YEARLY" };
   for (const r of rows) {
     const e = r.data; if (!okDate(e.date)) continue;

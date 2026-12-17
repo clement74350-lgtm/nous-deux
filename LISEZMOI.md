@@ -1,4 +1,4 @@
-# Nous deux
+# Chez nous
 
 L'app de couple : agenda partagé, listes, dépenses, petit mot du jour, idées de sorties.
 Elle tourne sur **GitHub Pages** (gratuit) avec **Supabase** (gratuit) pour les comptes, la synchro en direct et les photos.
