@@ -34,10 +34,17 @@ async function vapid(): Promise<{ publicKey: string; privateKey: string }> {
   return v;
 }
 
+const KINDS: Record<string, { e: string; u: string; yr: (a: string) => string; body: string }> = {
+  couple: { e: "❤️", u: "jours ensemble", yr: (a) => `vos ${a} ensemble`, body: "Joyeux anniversaire de couple !" },
+  famille: { e: "👫", u: "jours de fratrie", yr: (a) => `${a} de fratrie`, body: "Joyeux anniversaire au/à la petit·e dernier·e !" },
+  coloc: { e: "🏠", u: "jours de coloc", yr: (a) => `${a} de coloc`, body: "Joyeux anniversaire de coloc !" },
+  amis: { e: "🤝", u: "jours d'amitié", yr: (a) => `${a} d'amitié`, body: "Joyeux anniversaire d'amitié !" },
+};
+
 async function spaceInfo(space: string) {
   const r = await sql`select data from docs where space_id = ${space} and col = 'space' and id = 'main'`;
   const d = r[0]?.data || {};
-  return { a: String(d.a?.name || "Moi"), b: String(d.b?.name || "Toi"), cur: String(d.cur || "EUR"), since: String(d.since || ""), name: String(d.name || "Nous deux") };
+  return { a: String(d.a?.name || "Moi"), b: String(d.b?.name || "Toi"), cur: String(d.cur || "EUR"), since: String(d.since || ""), kind: String(d.kind || "couple"), name: String(d.name || "Nous deux") };
 }
 
 async function push(space: string, roles: Role[], msg: { title: string; body?: string; url?: string; tag?: string }) {
@@ -156,8 +163,9 @@ async function daily() {
     }
     if (okDate(N.since)) {
       const n = dayDiff(N.since, tm), y = +tm.slice(0, 4) - +N.since.slice(0, 4);
-      if (n > 0 && n % 500 === 0) sent += await push(space, ["a", "b"], { title: `❤️ Demain : ${n.toLocaleString("fr-FR")} jours ensemble`, body: "Une bonne occasion de fêter ça !", url: "#accueil" });
-      if (y > 0 && N.since.slice(5) === tm.slice(5)) sent += await push(space, ["a", "b"], { title: `❤️ Demain : vos ${y} an${y > 1 ? "s" : ""} ensemble`, body: "Joyeux anniversaire de couple !", url: "#accueil" });
+      const K = KINDS[N.kind] || KINDS.couple, ans = `${y} an${y > 1 ? "s" : ""}`;
+      if (n > 0 && n % 500 === 0) sent += await push(space, ["a", "b"], { title: `${K.e} Demain : ${n.toLocaleString("fr-FR")} ${K.u}`, body: "Une bonne occasion de fêter ça !", url: "#accueil" });
+      if (y > 0 && N.since.slice(5) === tm.slice(5)) sent += await push(space, ["a", "b"], { title: `${K.e} Demain : ${K.yr(ans)}`, body: K.body, url: "#accueil" });
     }
   }
   return sent;

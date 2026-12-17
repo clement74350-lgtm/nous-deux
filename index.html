@@ -223,6 +223,7 @@ h3.dayt{font-size:22px;margin:22px 0 14px;letter-spacing:-.01em}
 .ph label.btn input{display:none}
 .seg{display:flex;background:var(--soft);border-radius:14px;padding:3px;gap:2px;flex-wrap:wrap}
 .seg button{padding:0 12px;min-height:38px;border-radius:11px;font-size:14.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.seg.kinds{display:grid;grid-template-columns:1fr 1fr}.seg.kinds button{justify-content:center}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1);font-weight:600}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .links a{display:inline-flex;align-items:center;gap:6px;padding:0 14px;min-height:40px;border-radius:20px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:500}
@@ -348,6 +349,13 @@ const SUG={ev:[['⛺','Randonnée'],['❤️','Dîner en amoureux'],['🍿','Cin
  id:[['🧺','Pique-nique au parc'],['🎨','Atelier poterie'],['🔐','Escape game'],['🎲','Soirée jeux de société'],['🍳','Cours de cuisine à deux'],['🎤','Soirée karaoké'],['🏛️','Expo ou musée'],['🌅','Coucher de soleil quelque part de beau']]};
 const CATS={courses:['🛒','Courses'],maison:['🏠','Maison'],sorties:['🍽️','Sorties'],voyages:['✈️','Voyages'],loisirs:['🎉','Loisirs'],transport:['🚗','Transport'],sante:['🩺','Santé'],cadeaux:['🎁','Cadeaux'],autre:['💶','Autre']};
 const EVERY=[[1,'Chaque jour'],[2,'Tous les 2 jours'],[3,'Tous les 3 jours'],[4,'Tous les 4 jours'],[7,'Chaque semaine'],[14,'Toutes les 2 semaines'],[30,'Chaque mois']];
+const KINDS={couple:{e:'❤️',l:'Couple',since:'Ensemble depuis',u:'jours ensemble',yr:n=>'Nos '+plural(n,'an'),o:'ton/ta partenaire',inv:'Inviter mon/ma partenaire',mot:'Laisse-lui un mot doux.',ph:'Un petit mot doux, un merci, un rappel…',din:['❤️','Dîner en amoureux']},
+ famille:{e:'👫',l:'Frère & sœur',since:'Naissance du plus jeune',u:'jours de fratrie',yr:n=>plural(n,'an')+' de fratrie',o:'ton frère ou ta sœur',inv:'Inviter mon frère / ma sœur',din:['🍽️','Dîner ensemble']},
+ coloc:{e:'🏠',l:'Colocs',since:'En coloc depuis',u:'jours de coloc',yr:n=>plural(n,'an')+' de coloc',o:'ton/ta coloc',inv:'Inviter mon/ma coloc',din:['🍕','Soirée coloc']},
+ amis:{e:'🤝',l:'Amis',since:'Amis depuis',u:'jours d\'amitié',yr:n=>plural(n,'an')+' d\'amitié',o:'ton ami·e',inv:'Inviter mon ami·e',din:['🍽️','Dîner entre amis']}};
+const kind=()=>({mot:'Laisse-lui un petit mot.',ph:'Un petit mot, un merci, un rappel…',...(KINDS[S.space?.kind]||KINDS.couple)});
+const kindSeg=(id,cur)=>seg(id,Object.entries(KINDS).map(([k,v])=>[k,v.e+' '+v.l]),cur).replace('class="seg"','class="seg kinds"');
+const sugL=k=>k==='ev'?SUG.ev.map((x,i)=>i===1?kind().din:x):SUG[k];
 const KDE=['📌','💑','💋','🏠','💍','✈️','🐱','🐶','🎓','💼','👶','🎉'];
 const TPL=[{id:'b0',emoji:'🧳',title:'Valise week-end',items:['Papiers d\'identité','Chargeurs','Brosses à dents','Dentifrice','Trousse de toilette','Pyjamas','Sous-vêtements','Tenues de rechange']},
  {id:'b1',emoji:'🛒',title:'Courses de base',items:['Lait','Œufs','Pain','Pâtes','Riz','Fruits','Légumes','Café']},
@@ -449,9 +457,9 @@ function balance(){let n=0;for(const x of Object.values(S.expenses)){const c=Mat
  if(x.kind==='settle'){n+=s*c;continue}const f=x.for||'both';if(f==='both')n+=s*c/2;else if(f!==x.payer)n+=s*c}return Math.round(n)}
 function together(){const a=pd(sp().since),b=new Date();let y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(m<0){y--;m+=12}return{y,m,d,days:dayDiff(sp().since,today())}}
 function nextBig(){const td=today(),s=pd(sp().since),c=[];
- for(let y=new Date().getFullYear();y<=new Date().getFullYear()+1;y++){const k=dk(new Date(y,s.getMonth(),s.getDate()));if(k>=td&&y>s.getFullYear()){c.push({k,title:'Nos '+(y-s.getFullYear())+' ans',emoji:'❤️'});break}}
+ for(let y=new Date().getFullYear();y<=new Date().getFullYear()+1;y++){const k=dk(new Date(y,s.getMonth(),s.getDate()));if(k>=td&&y>s.getFullYear()){c.push({k,title:kind().yr(y-s.getFullYear()),emoji:kind().e});break}}
  for(const k of Object.values(S.dates)){if(!okDate(k.date))continue;const d=pd(k.date);for(let y=new Date().getFullYear();y<=new Date().getFullYear()+1;y++){const kk=dk(new Date(y,d.getMonth(),d.getDate()));if(kk>=td&&y>d.getFullYear()){c.push({k:kk,title:plural(y-d.getFullYear(),'an')+' · '+k.title,emoji:k.emoji||'📌'});break}}}
- {const n=dayDiff(sp().since,td),m=(Math.floor(n/500)+1)*500;if(n>=0)c.push({k:addD(sp().since,m),title:nf(m)+' jours ensemble',emoji:'✨'})}
+ {const n=dayDiff(sp().since,td),m=(Math.floor(n/500)+1)*500;if(n>=0)c.push({k:addD(sp().since,m),title:nf(m)+' '+kind().u,emoji:'✨'})}
  for(const e of Object.values(S.events))if(e.star){let d=td;for(let i=0;i<366;i++,d=addD(d,1))if(occurs(e,d)){c.push({k:d,title:e.title,emoji:e.emoji||'⭐',ev:1});break}}
  return c.sort((a,b)=>a.k.localeCompare(b.k))[0]}
 const plural=(n,w)=>n+' '+w+(n>1&&!w.endsWith('s')?'s':'');
@@ -488,7 +496,7 @@ const tileEv=e=>{const im=evImg(e);return im?`<span class="tile img" style="back
 const evRow=(e,d,long)=>{enrich(e);return`<button class="row" data-ev="${esc(e.id)}" data-d="${esc(d)}">${tileEv(e)}<span class="rt"><b>${e.star?'⭐ ':''}${esc(e.title)}</b><span class="chip" style="--c:${ecol(e)}">${esc(long?rangeLbl(e,d):timeLbl(e,d))}</span></span>${whoAv(e.who)}<i class="chev">›</i></button>`};
 const liRow=l=>{const it=itemsOf(l.id),dn=it.filter(i=>i.done).length;return`<button class="row" data-list="${esc(l.id)}"><span class="tile">${esc(l.emoji||'📝')}</span><span class="rt"><b>${esc(l.title)}</b><small class="cnt">${I.check}${dn}/${it.length}</small></span><i class="chev">›</i></button>`};
 const exRow=x=>`<button class="row" data-exp="${esc(x.id)}"><span class="tile">${esc(x.emoji||'💶')}</span><span class="rt"><b>${esc(x.title)}</b><small>Payé par ${av(x.payer)} ${esc(P(x.payer).name)}${x.for&&x.for!=='both'?' · pour '+esc(P(x.for).name):''}</small></span><span class="amt">${esc(money(x.amount))}</span></button>`;
-const sugBox=(k,n)=>`<div class="sug">${SUG[k].slice(0,n||3).map((s,i)=>`<button data-sug="${k}" data-i="${i}"><em>${s[0]}</em><span>${esc(s[1])}</span>${I.plus}</button>`).join('')}</div>`;
+const sugBox=(k,n)=>`<div class="sug">${sugL(k).slice(0,n||3).map((s,i)=>`<button data-sug="${k}" data-i="${i}"><em>${s[0]}</em><span>${esc(s[1])}</span>${I.plus}</button>`).join('')}</div>`;
 const fdRow=x=>`<button class="fd" style="width:100%;text-align:left" data-feed="${esc(x.go)}">${av(x.by)}<p><b>${esc(P(x.by).name)}</b> ${x.txt}<small>${esc(ago(x.t))}</small></p>${x.by!==me()&&x.t>seen()?'<i class="new" aria-label="nouveau"></i>':''}</button>`;
 
 function vHome(){const s=sp(),T=together(),nb=nextBig(),up=upcoming(3),ls=listsSorted().slice(0,3),mk_=today().slice(0,7),mx=exps().filter(x=>(x.date||'').slice(0,7)===mk_),tot=mx.reduce((a,x)=>a+(+x.amount||0),0),last=mx.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.t||0)-(a.t||0)).slice(0,3),m=me(),o=oth(m),showInv=!local&&!partnerIn&&!hidInv(),fd=feed(),nu=unseen();
@@ -497,13 +505,13 @@ function vHome(){const s=sp(),T=together(),nb=nextBig(),up=upcoming(3),ls=listsS
 return`<div class="home"><header class="top"><button class="rb" data-act="settings" aria-label="Réglages">${I.menu}</button>
 <button class="space" data-act="settings"><span class="avs">${av('a')}${av('b')}</span><span class="nm">${esc(s.name)} ›</span></button>
 <div class="pill"><button data-go="activite" style="position:relative" aria-label="Activité${nu?' : '+nu+' nouveautés':''}">${I.bell}${nu?'<i class="badge"></i>':''}</button><button data-act="quick" aria-label="Ajouter">${I.plus}</button></div></header>
-<section class="hero"><b>${nf(T.days)}</b><div class="u">jours ensemble</div><div class="d">${dur.length?dur.slice(0,-1).join(', ')+(dur.length>1?' et ':'')+dur[dur.length-1]:'Premier jour !'} · depuis le ${pd(s.since).getDate()} ${MOIS[pd(s.since).getMonth()]} ${pd(s.since).getFullYear()}</div>
+<section class="hero"><b>${nf(T.days)}</b><div class="u">${esc(kind().u)}</div><div class="d">${dur.length?dur.slice(0,-1).join(', ')+(dur.length>1?' et ':'')+dur[dur.length-1]:'Premier jour !'} · depuis le ${pd(s.since).getDate()} ${MOIS[pd(s.since).getMonth()]} ${pd(s.since).getFullYear()}</div>
 ${nb?`<button class="cd" ${nb.ev?`data-goday="${esc(nb.k)}"`:'data-act="keydates"'}>${esc(nb.emoji)} <span><b>${esc(inDays(nb.k))}</b> · ${esc(nb.title)}</span></button>`:''}</section>
 ${banner()}
 ${showInv?`<div class="invite">${I.heart}<h3>Invitez ${esc(P(o).name)}</h3><p>Envoyez-lui le lien et le code pour tout remplir à deux.</p><button class="btn" data-act="invite">Inviter maintenant</button><br><button class="more" style="margin:6px auto 0" data-act="hideinv">Plus tard</button></div>`:''}
 <section class="card mot"><h3>Petit mot ${hn?.text?`<button class="hb${hn.heart?' on':''}" data-act="heart" aria-label="J'aime ce mot" aria-pressed="${!!hn.heart}">${I.heart}</button>`:''}</h3>
 ${hn?.text?`<div class="who">${av(o)} ${esc(P(o).name)} · ${esc(ago(hn.t))}</div><q>${esc(hn.text)}</q>`:`<p class="cempty" style="padding:4px 0">${esc(P(o).name)} ne t'a pas encore écrit de mot.</p>`}
-<div class="act"><span class="mine">${mn?.text?`Ton mot : ${esc(mn.text)}${mn.heart?' ❤️':''}`:'Laisse-lui un mot doux.'}</span><button class="lk" data-act="mot">${mn?.text?'Changer':'Écrire'}</button></div></section>
+<div class="act"><span class="mine">${mn?.text?`Ton mot : ${esc(mn.text)}${mn.heart?' ❤️':''}`:esc(kind().mot)}</span><button class="lk" data-act="mot">${mn?.text?'Changer':'Écrire'}</button></div></section>
 <section class="card"><h3>Calendrier</h3>${up.length?up.map(([e,d])=>evRow(e,d,true)).join(''):`<div class="cempty">Rien de prévu pour l'instant.<button data-act="newev">Ajouter</button></div>`}<button class="more" data-go="agenda">${I.grid}Voir plus</button></section>
 <section class="card"><h3>Listes</h3>${ls.length?ls.map(liRow).join(''):`<div class="cempty">Aucune liste.<button data-act="newlist">Créer</button></div>`}<button class="more" data-go="listes">${I.grid}Voir plus</button></section>
 <section class="card"><h3>Dépenses</h3><div class="sum">Ce mois-ci<b>${esc(money(tot))}</b></div>${last.map(exRow).join('')||`<div class="cempty">Aucune dépense ce mois-ci.<button data-act="newexp">Ajouter</button></div>`}<button class="more" data-go="depenses">${I.grid}Voir plus</button></section>
@@ -722,14 +730,15 @@ ${ks.length?`<div class="form">${ks.map(k=>`<div class="kd"><span style="flex:no
 <div class="f"><label for="kd-t">Quoi</label><input id="kd-t" placeholder="Ex. Premier rendez-vous" maxlength="50"></div>
 <div class="f"><label for="kd-d">Date</label><input type="date" id="kd-d"></div></div><button class="btn" style="width:100%" data-act="addkd">Ajouter la date</button>`)}
 
-function motForm(){const m=me(),n=S.notes[m];sheet('Un mot pour '+P(oth(m)).name,`<div class="ta"><textarea id="f-mot" maxlength="280" placeholder="Un petit mot doux, un merci, un rappel…" aria-label="Ton mot">${esc(n?.text||'')}</textarea>${micBtn('f-mot')}</div><p class="note">${esc(P(oth(m)).name)} le verra sur son accueil.</p>`,
- ()=>{const t=val('f-mot');if(!t){toast('Écris quelques mots');return false}if(t===n?.text)return;put('notes',{id:m,from:m,text:t,t:Date.now(),heart:false});toast('Mot envoyé ❤️')});setTimeout(()=>$('#f-mot')?.focus(),250)}
+function motForm(){const m=me(),n=S.notes[m];sheet('Un mot pour '+P(oth(m)).name,`<div class="ta"><textarea id="f-mot" maxlength="280" placeholder="${esc(kind().ph)}" aria-label="Ton mot">${esc(n?.text||'')}</textarea>${micBtn('f-mot')}</div><p class="note">${esc(P(oth(m)).name)} le verra sur son accueil.</p>`,
+ ()=>{const t=val('f-mot');if(!t){toast('Écris quelques mots');return false}if(t===n?.text)return;put('notes',{id:m,from:m,text:t,t:Date.now(),heart:false});toast('Mot envoyé '+kind().e)});setTimeout(()=>$('#f-mot')?.focus(),250)}
 
 function settings(){const s=sp(),m=me(),pc=k=>`<div class="sw" data-sw="${k}">${PCOL.map(c=>`<button type="button" style="--c:${c}" data-c="${c}" class="${c===s[k].color?'on':''}" aria-label="Couleur ${c}"></button>`).join('')}</div>`;
  const canPhoto=true;
  const ph=k=>`<div class="ph"><span id="pv-${k}">${av(k)}</span><div>${canPhoto?`<label class="btn ghost sm">${photoSrc(s[k])?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" data-photo="${k}"></label>${photoSrc(s[k])?`<button type="button" class="btn ghost sm" data-act="rmphoto" data-k="${k}">Retirer</button>`:''}`:'<small style="color:var(--mut)">Photos : réservé aux personnes avec l\'accès Éditeur.</small>'}</div></div>`;
  sheet('Réglages',`<div class="form"><div class="f"><label for="f-name">Nom de l'espace</label><input id="f-name" value="${esc(s.name)}" maxlength="40"></div>
-<div class="f">${I.heart}<label for="f-since">Ensemble depuis</label><input type="date" id="f-since" value="${esc(s.since)}"></div></div>
+<div class="f col"><div style="margin:12px 0 10px">Vous êtes</div>${kindSeg('f-kind',S.space?.kind||'couple')}<div style="height:12px"></div></div>
+<div class="f">${I.heart}<label for="f-since" id="l-since">${esc(kind().since)}</label><input type="date" id="f-since" value="${esc(s.since)}"></div></div>
 <div class="sect" style="font-size:16px;color:var(--mut)">Vous deux</div>
 <div class="form"><div class="f"><label for="f-a">Prénom 1</label><input id="f-a" value="${esc(s.a.name)}" maxlength="24"></div>${ph('a')}<div class="f col" style="padding-bottom:12px">${pc('a')}</div>
 <div class="f"><label for="f-b">Prénom 2</label><input id="f-b" value="${esc(s.b.name)}" maxlength="24"></div>${ph('b')}<div class="f col" style="padding-bottom:12px">${pc('b')}</div></div>
@@ -739,12 +748,12 @@ function settings(){const s=sp(),m=me(),pc=k=>`<div class="sw" data-sw="${k}">${
 ${local?'':`<button class="f" style="width:100%;text-align:left" data-act="calsub">📆<span style="flex:1">Voir nos événements dans le Calendrier de l'iPhone</span><i class="chev">›</i></button>
 <div class="f col" id="ntf-box"><div style="display:flex;gap:12px;align-items:center;padding-top:14px">${I.bell}<span>Notifications sur cet appareil</span></div><div class="ntf" id="ntf">…</div></div>
 <button class="f" style="width:100%;text-align:left;border-bottom:0" data-act="pwchange">🔑<span style="flex:1">Changer mon mot de passe</span><i class="chev">›</i></button>`}</div>
-<button class="btn ghost" style="width:100%" data-act="invite">Inviter mon/ma partenaire</button>
+<button class="btn ghost" style="width:100%" data-act="invite">${esc(kind().inv)}</button>
 ${local?'':'<button class="btn ghost" style="width:100%;margin-top:8px" data-act="logout">Se déconnecter</button>'}
 <p class="note">${local?'Mode démo : les données restent sur cet appareil.':'Synchronisé : vos données sont partagées entre vous deux.'}</p>`,
- ()=>{const nm=segV('f-me')||'a',cur=S.space||{},o={...cur,name:val('f-name')||DEF.name,since:okDate(val('f-since'))?val('f-since'):DEF.since,cur:val('f-cur'),a:{...(cur.a||{}),name:val('f-a')||DEF.a.name,color:$('[data-sw=a] .on')?.dataset.c||s.a.color},b:{...(cur.b||{}),name:val('f-b')||DEF.b.name,color:$('[data-sw=b] .on')?.dataset.c||s.b.color}};
+ ()=>{const nm=segV('f-me')||'a',cur=S.space||{},o={...cur,kind:KINDS[segV('f-kind')]?segV('f-kind'):(cur.kind||'couple'),name:val('f-name')||DEF.name,since:okDate(val('f-since'))?val('f-since'):DEF.since,cur:val('f-cur'),a:{...(cur.a||{}),name:val('f-a')||DEF.a.name,color:$('[data-sw=a] .on')?.dataset.c||s.a.color},b:{...(cur.b||{}),name:val('f-b')||DEF.b.name,color:$('[data-sw=b] .on')?.dataset.c||s.b.color}};
   if(local)try{localStorage.setItem('nd-me',nm)}catch(e){}
-  putSpace(o)});if(!local)ntfUI()}
+  putSpace(o)});$('[data-seg=f-kind]')?.addEventListener('click',()=>setTimeout(()=>{const l=$('#l-since'),k=KINDS[segV('f-kind')];if(l&&k)l.textContent=k.since}));if(!local)ntfUI()}
 
 async function shrink(file,size){const url=URL.createObjectURL(file);try{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error('img'));i.src=url});const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,size,size);return c}finally{URL.revokeObjectURL(url)}}
 async function upload(blob,name){const path=spaceId+'/'+name+'-'+Date.now().toString(36)+'.jpg';const{error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw error;return sb.storage.from('photos').getPublicUrl(path).data.publicUrl}
@@ -814,7 +823,7 @@ function act(a,el){switch(a){
  case'calsub':closeSheet();return calSub();
  case'ntfon':return ntfOn();case'ntfoff':return ntfOff();case'ntftest':return ntfTest();
  case'pwchange':closeSheet();return pwSheet();
- case'sharelink':{const u=inviteLink(),t='Rejoins-moi sur Nous deux ❤️ Code : '+spaceCode;if(navigator.share)return navigator.share({title:'Nous deux',text:t,url:u}).catch(()=>{});return act('copylink')}
+ case'sharelink':{const u=inviteLink(),t='Rejoins-moi sur Nous deux '+kind().e+' Code : '+spaceCode;if(navigator.share)return navigator.share({title:'Nous deux',text:t,url:u}).catch(()=>{});return act('copylink')}
  case'copylink':{const u=inviteLink();navigator.clipboard?.writeText(u).then(()=>toast('Lien copié'),()=>toast(u));return}
  case'autocover':{const e=S.events[el.dataset.id];if(!e)return;put('events',{...e,img:'',imgq:'',imgp:''});closeSheet();return setTimeout(()=>evDetail(e.id),50)}
  case'rmphoto':{const k=el.dataset.k,cur=S.space||{},o={...cur,[k]:{...(cur[k]||{})}};delete o[k].photo;delete o[k].pd;putSpace(o);closeSheet();return toast('Photo retirée')}
@@ -857,7 +866,7 @@ document.addEventListener('click',ev=>{const t=ev.target;let el;
  if(el=t.closest('[data-iidea]'))return ideaForm(el.dataset.iidea);
  if(el=t.closest('[data-feed]')){markSeen();const[k,id]=el.dataset.feed.split(':');
   if(k==='ev'&&S.events[id])return evDetail(id);if(k==='li'&&S.lists[id])return openList(id);if(k==='ex')return go('depenses');if(k==='id')return go('idees');if(k==='mot')return go('accueil');if(k==='ma')return go('maison');if(k==='kd')return keyDates();return}
- if(el=t.closest('[data-sug]')){const k=el.dataset.sug,[e,n]=SUG[k][+el.dataset.i];
+ if(el=t.closest('[data-sug]')){const k=el.dataset.sug,[e,n]=sugL(k)[+el.dataset.i];
   if(k==='ev')return evForm(null,{emoji:e,title:n,date:ui.sel});if(k==='li')return listForm(null,{emoji:e,title:n});if(k==='id'){put('ideas',mk({id:uid(),emoji:e,title:n,done:false}));return toast('Idée ajoutée')}return expForm(null,{emoji:e,title:n})}
 });
 $('#sh-ok').addEventListener('click',async()=>{if(onSave&&(await onSave())!==false)closeSheet()});
@@ -959,16 +968,17 @@ ${urlCode()?'<p class="note" style="color:#fff">Première fois ? Touche « Crée
 const errTxt=e=>{const m=String(e?.message||'Erreur');return /function|schema cache/i.test(m)?'Mise à jour de la base nécessaire (voir LISEZMOI).':m};
 function joinScreen(mode){const code=urlCode();mode=mode||(code?'join':'choose');
  if(mode==='choose')return gate(`<p>Dernière étape : votre espace à deux.</p><div class="card"><button class="btn" id="j-new" style="margin-top:4px">Créer notre espace</button><button class="btn ghost" id="j-have">J'ai reçu un code</button>
-<p class="note">Une seule personne du couple crée l'espace, puis envoie le lien à l'autre.</p><button class="btn ghost" type="button" id="j-out">Changer de compte</button></div>`,()=>{$('#j-new').onclick=()=>joinScreen('create');$('#j-have').onclick=()=>joinScreen('join');$('#j-out').onclick=logout});
- if(mode==='create'){gate(`<p>Créer votre espace à deux.</p><form class="card" id="cf"><label for="c-a">Ton prénom (ou surnom)</label><input id="c-a" maxlength="24" required>
-<label for="c-b">Celui de ton/ta partenaire</label><input id="c-b" maxlength="24" required><label for="c-since">Ensemble depuis (facultatif)</label><input id="c-since" type="date">
+<p class="note">Une seule personne crée l'espace, puis envoie le lien à l'autre.</p><button class="btn ghost" type="button" id="j-out">Changer de compte</button></div>`,()=>{$('#j-new').onclick=()=>joinScreen('create');$('#j-have').onclick=()=>joinScreen('join');$('#j-out').onclick=logout});
+ if(mode==='create'){gate(`<p>Créer votre espace à deux.</p><form class="card" id="cf"><label>Vous êtes</label>${kindSeg('c-kind','couple')}<label for="c-a">Ton prénom (ou surnom)</label><input id="c-a" maxlength="24" required>
+<label for="c-b" id="l-cb">Celui de ton/ta partenaire</label><input id="c-b" maxlength="24" required><label for="c-since" id="l-cs">Ensemble depuis (facultatif)</label><input id="c-since" type="date">
 <button class="btn">Créer l'espace</button><button class="btn ghost" type="button" id="c-back">Retour</button><p class="err" id="c-err"></p></form>`);
   $('#c-back').onclick=()=>joinScreen('choose');
-  $('#cf').addEventListener('submit',async e=>{e.preventDefault();const a=$('#c-a').value.trim(),b=$('#c-b').value.trim(),since=$('#c-since').value,err=$('#c-err'),btn=$('#cf .btn');if(!a||!b){err.textContent='Entre vos deux prénoms.';return}btn.disabled=true;err.textContent='';
+  $('[data-seg=c-kind]').addEventListener('click',()=>setTimeout(()=>{const k=KINDS[segV('c-kind')];if(!k)return;$('#l-cb').textContent='Celui de '+k.o;$('#l-cs').textContent=k.since+' (facultatif)'}));
+  $('#cf').addEventListener('submit',async e=>{e.preventDefault();const a=$('#c-a').value.trim(),b=$('#c-b').value.trim(),since=$('#c-since').value,kd=KINDS[segV('c-kind')]?segV('c-kind'):'couple',err=$('#c-err'),btn=$('#cf .btn');if(!a||!b){err.textContent='Entre vos deux prénoms.';return}btn.disabled=true;err.textContent='';
    try{const r=await sb.rpc('create_space');if(r.error)throw r.error;const sid=r.data.id;
-    const w=await sb.from('docs').upsert({space_id:sid,col:'space',id:'main',data:{name:a+' & '+b,cur:'EUR',since:okDate(since)?since:today(),a:{name:a,color:'#2f6fed'},b:{name:b,color:'#ef6a8a'}}});if(w.error)throw w.error;
+    const w=await sb.from('docs').upsert({space_id:sid,col:'space',id:'main',data:{kind:kd,name:a+' & '+b,cur:'EUR',since:okDate(since)?since:today(),a:{name:a,color:'#2f6fed'},b:{name:b,color:'#ef6a8a'}}});if(w.error)throw w.error;
     enter(user,true)}catch(x){err.textContent=errTxt(x);btn.disabled=false}});return}
- gate(`<p>Rejoindre l'espace de ton/ta partenaire.</p><form class="card" id="joinf"><label for="j-code">Code d'invitation</label><input id="j-code" class="code" value="${esc(code)}" autocomplete="off" autocapitalize="characters" required>
+ gate(`<p>Rejoindre un espace avec le code reçu.</p><form class="card" id="joinf"><label for="j-code">Code d'invitation</label><input id="j-code" class="code" value="${esc(code)}" autocomplete="off" autocapitalize="characters" required>
 <div id="j-roles"></div><button class="btn" id="j-go" disabled>Rejoindre</button><button class="btn ghost" type="button" id="j-back">Retour</button><p class="err" id="j-err"></p></form>`);
  $('#j-back').onclick=()=>{try{localStorage.removeItem('nd-code')}catch(x){}if(location.search)history.replaceState(null,'',location.pathname+location.hash);joinScreen('choose')};
  let role=null,tm,seq=0;
