@@ -2,7 +2,7 @@
 // Ces deux valeurs sont PUBLIQUES (faites pour être dans le navigateur) : ce ne sont pas des secrets.
 // Supabase → Project Settings → API (ou « Connect ») : « Project URL » et la clé « anon public » / « publishable ».
 window.ND_CONFIG = {
-  url: '',
+  url: 'https://lnxxoifdsgoefzpheejr.supabase.co',
   key: '',
   // Prénoms proposés à l'écran « Je suis… » quand on rejoint l'espace
   names: ['Pichou', 'Pou']
