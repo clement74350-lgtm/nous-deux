@@ -1,0 +1,32 @@
+# Garde la base Supabase gratuite éveillée (elle se met en pause après 7 jours sans visite).
+# Tourne tout seul chaque jour ; une fois par mois il note la date dans le dépôt
+# pour que GitHub ne désactive pas cette tâche automatique.
+name: Garder Supabase éveillé
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toquer à la porte de Supabase
+        run: |
+          URL=$(grep -o "url: '[^']*'" config.js | cut -d"'" -f2)
+          KEY=$(grep -o "key: '[^']*'" config.js | cut -d"'" -f2)
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/spaces?select=id&limit=1" -H "apikey: $KEY")
+          echo "Réponse de Supabase : $code"
+          test "$code" -lt 500
+      - name: Signe de vie mensuel
+        run: |
+          if [ "$(date +%d)" = "01" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            date -u +%F > .derniere-visite
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .derniere-visite
+            git commit -m "Signe de vie mensuel" || exit 0
+            git push
+          fi
