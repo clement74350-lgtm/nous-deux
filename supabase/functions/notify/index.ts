@@ -123,6 +123,15 @@ async function onChange(p: Doc) {
     case "dates":
       if (ins) { by = d.by; msg = { title: `📌 ${isRole(d.by) ? nm(d.by) : ""} a ajouté une date clé`, body: `${d.emoji || ""} ${cut(d.title)}`, url: "#accueil" }; }
       break;
+    case "matches":
+      if (ins && isRole(d.by)) {
+        by = d.by;
+        const c = (d.card || {}) as Doc, what = `${c.emoji || "💘"} ${cut(c.title, 80)}`;
+        const body = d.cat === "diner" ? `Ce soir : ${what}${d.added ? ` · ${d.added} ingrédient${d.added > 1 ? "s" : ""} ajouté${d.added > 1 ? "s" : ""} à la liste de courses` : ""}`
+          : d.cat === "film" ? `Ce soir, on regarde : ${what}` : `Votre prochaine sortie : ${what}`;
+        msg = { title: "💘 C'est un match !", body, url: d.cat === "diner" && d.list ? "#listes" : "#match", tag: "match-" + (d.cat || "") };
+      }
+      break;
     case "chores":
       if (d.lastT && d.lastT !== o?.lastT && isRole(d.lastBy)) { by = d.lastBy; msg = { title: `✅ ${nm(d.lastBy)} s'en est occupé·e`, body: `${d.emoji || "🧹"} ${cut(d.title)}`, url: "#maison", tag: "chore-" + d.id }; }
       break;
