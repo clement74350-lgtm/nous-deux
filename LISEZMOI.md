@@ -37,3 +37,9 @@ Elle tourne sur **GitHub Pages** (gratuit) avec **Supabase** (gratuit) pour les 
    identifiant et clé SMTP de Brevo, expéditeur = votre adresse validée dans Brevo.
    Et *Authentication → URL Configuration* : *Site URL* = l'adresse GitHub Pages de l'app.
 4. **Garder Supabase éveillé** : rien à faire, `.github/workflows/garder-eveille.yml` s'en charge chaque jour.
+
+## Mise à jour 3 : jusqu'à 6 personnes, quitter un espace, supprimer son compte
+
+1. **SQL Editor** → New query → coller `supabase/mise-a-jour-3.sql` → *Run*.
+2. **Edge Functions** → `notify` → *Code* → remplacer tout par `supabase/functions/notify/index.ts` → *Deploy*
+   (laisser « Verify JWT » désactivé).

@@ -15,10 +15,10 @@ const CORS = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "content-type": "application/json" } });
 
-type Role = "a" | "b";
+type Role = string;
 type Doc = Record<string, any>;
-const oth = (r: Role): Role => (r === "a" ? "b" : "a");
-const isRole = (r: unknown): r is Role => r === "a" || r === "b";
+const ROLES = ["a", "b", "c", "d", "e", "f"];
+const isRole = (r: unknown): r is Role => typeof r === "string" && ROLES.includes(r);
 
 async function cfg(key: string) {
   const r = await sql`select value from app_config where key = ${key}`;
@@ -44,7 +44,10 @@ const KINDS: Record<string, { e: string; u: string; yr: (a: string) => string; b
 async function spaceInfo(space: string) {
   const r = await sql`select data from docs where space_id = ${space} and col = 'space' and id = 'main'`;
   const d = r[0]?.data || {};
-  return { a: String(d.a?.name || "Moi"), b: String(d.b?.name || "Toi"), cur: String(d.cur || "EUR"), since: String(d.since || ""), kind: String(d.kind || "couple"), name: String(d.name || "Chez nous") };
+  const roles = ROLES.filter((k) => k === "a" || k === "b" || (d[k] && d[k].name));
+  const names: Record<string, string> = {};
+  roles.forEach((k, i) => (names[k] = String(d[k]?.name || "Personne " + (i + 1))));
+  return { roles, names, cur: String(d.cur || "EUR"), since: String(d.since || ""), kind: String(d.kind || "couple"), name: String(d.name || "Chez nous") };
 }
 
 async function push(space: string, roles: Role[], msg: { title: string; body?: string; url?: string; tag?: string }) {
@@ -95,7 +98,7 @@ async function onChange(p: Doc) {
   const space = p.space_id, col = p.col, d: Doc = p.record || {}, o: Doc | null = p.old || null, ins = p.type === "INSERT";
   if (!space || !d) return 0;
   const N = await spaceInfo(space);
-  const nm = (r: Role) => N[r];
+  const nm = (r: Role) => N.names[r] || "";
   let by: unknown = null, to: Role[] | null = null, msg: { title: string; body?: string; url?: string; tag?: string } | null = null;
   switch (col) {
     case "events":
@@ -105,7 +108,7 @@ async function onChange(p: Doc) {
       break;
     case "notes":
       if (d.text && d.text !== o?.text) { by = d.from; msg = { title: `💌 Petit mot de ${isRole(d.from) ? nm(d.from) : ""}`, body: cut(d.text, 200), url: "#accueil", tag: "mot" }; }
-      else if (d.heart && !o?.heart && isRole(d.from)) { by = oth(d.from); to = [d.from]; msg = { title: `❤️ ${nm(oth(d.from))} a aimé ton petit mot`, body: cut(d.text), url: "#accueil" }; }
+      else if (d.heart && !o?.heart && isRole(d.from)) { by = isRole(d.hby) ? d.hby : N.roles.find((r) => r !== d.from); to = [d.from]; msg = { title: `❤️ ${isRole(by) ? nm(by) : ""} a aimé ton petit mot`, body: cut(d.text), url: "#accueil" }; }
       break;
     case "lists":
       if (ins) { by = d.by; msg = { title: `📝 ${isRole(d.by) ? nm(d.by) : ""} a créé une liste`, body: `${d.emoji || ""} ${cut(d.title)}`, url: "#listes" }; }
@@ -125,7 +128,7 @@ async function onChange(p: Doc) {
       break;
   }
   if (!msg || !isRole(by)) return 0;
-  return push(space, to || [oth(by)], msg);
+  return push(space, (to || N.roles).filter((r) => r !== by), msg);
 }
 
 // ---------- rappels du matin ----------
@@ -133,10 +136,11 @@ function choreDue(c: Doc, td: string) {
   const every = Math.max(1, Math.min(365, +c.every || 7));
   return okDate(c.last) ? addD(c.last, every) : (okDate(c.start) ? c.start : td);
 }
-function choreTurn(c: Doc): Role[] {
-  if (c.mode === "a" || c.mode === "b") return [c.mode];
-  if (c.mode === "both") return ["a", "b"];
-  return [isRole(c.lastBy) ? oth(c.lastBy) : "a"];
+function choreTurn(c: Doc, roles: Role[]): Role[] {
+  if (isRole(c.mode)) return [c.mode];
+  if (c.mode === "both") return roles;
+  const i = isRole(c.lastBy) ? roles.indexOf(c.lastBy) : -1;
+  return [roles[(i + 1) % roles.length]];
 }
 async function daily() {
   const td = parisDay(), tm = addD(td, 1);
@@ -149,23 +153,23 @@ async function daily() {
     const ev = docs.filter((r) => r.col === "events").map((r) => r.data).filter((e) => startsOn(e, tm));
     for (const e of ev) {
       const when = e.allDay || !e.start ? "toute la journée" : `à ${ft(e.start)}`;
-      sent += await push(space, ["a", "b"], { title: `${e.emoji || "📅"} Demain : ${cut(e.title, 60)}`, body: `${dlong(tm)}, ${when}${e.place ? " · " + cut(e.place, 40) : ""}`, url: "#agenda", tag: "ev-" + e.id });
+      sent += await push(space, N.roles, { title: `${e.emoji || "📅"} Demain : ${cut(e.title, 60)}`, body: `${dlong(tm)}, ${when}${e.place ? " · " + cut(e.place, 40) : ""}`, url: "#agenda", tag: "ev-" + e.id });
     }
     for (const c of docs.filter((r) => r.col === "chores").map((r) => r.data)) {
       if (choreDue(c, td) !== td) continue;
-      const roles = choreTurn(c);
-      sent += await push(space, roles, { title: `${c.emoji || "🧹"} C'est le jour : ${cut(c.title, 60)}`, body: roles.length === 2 ? "À vous deux !" : `C'est le tour de ${N[roles[0]]}.`, url: "#maison", tag: "chore-" + c.id });
+      const roles = choreTurn(c, N.roles);
+      sent += await push(space, roles, { title: `${c.emoji || "🧹"} C'est le jour : ${cut(c.title, 60)}`, body: roles.length > 1 ? (roles.length === 2 ? "À vous deux !" : "À vous tous !") : `C'est le tour de ${N.names[roles[0]] || ""}.`, url: "#maison", tag: "chore-" + c.id });
     }
     const keys = docs.filter((r) => r.col === "dates").map((r) => r.data).filter((k) => okDate(k.date));
     for (const k of keys) {
       const y = +tm.slice(0, 4) - +k.date.slice(0, 4);
-      if (y > 0 && k.date.slice(5) === tm.slice(5)) sent += await push(space, ["a", "b"], { title: `${k.emoji || "📌"} Demain : ${y} an${y > 1 ? "s" : ""}`, body: cut(k.title), url: "#accueil" });
+      if (y > 0 && k.date.slice(5) === tm.slice(5)) sent += await push(space, N.roles, { title: `${k.emoji || "📌"} Demain : ${y} an${y > 1 ? "s" : ""}`, body: cut(k.title), url: "#accueil" });
     }
     if (okDate(N.since)) {
       const n = dayDiff(N.since, tm), y = +tm.slice(0, 4) - +N.since.slice(0, 4);
       const K = KINDS[N.kind] || KINDS.couple, ans = `${y} an${y > 1 ? "s" : ""}`;
-      if (n > 0 && n % 500 === 0) sent += await push(space, ["a", "b"], { title: `${K.e} Demain : ${n.toLocaleString("fr-FR")} ${K.u}`, body: "Une bonne occasion de fêter ça !", url: "#accueil" });
-      if (y > 0 && N.since.slice(5) === tm.slice(5)) sent += await push(space, ["a", "b"], { title: `${K.e} Demain : ${K.yr(ans)}`, body: K.body, url: "#accueil" });
+      if (n > 0 && n % 500 === 0) sent += await push(space, N.roles, { title: `${K.e} Demain : ${n.toLocaleString("fr-FR")} ${K.u}`, body: "Une bonne occasion de fêter ça !", url: "#accueil" });
+      if (y > 0 && N.since.slice(5) === tm.slice(5)) sent += await push(space, N.roles, { title: `${K.e} Demain : ${K.yr(ans)}`, body: K.body, url: "#accueil" });
     }
   }
   return sent;
@@ -204,7 +208,7 @@ async function calendar(token: string, only: string | null) {
       if (RR[e.repeat]) L.push(`RRULE:FREQ=${RR[e.repeat]}`);
       L.push(`SUMMARY:${icsEsc(((e.emoji || "") + " " + (e.title || "")).trim())}`);
       if (e.place) L.push(`LOCATION:${icsEsc(e.place)}`);
-      const who = e.who === "a" || e.who === "b" ? N[e.who as Role] : "Nous deux";
+      const who = isRole(e.who) && N.names[e.who] ? N.names[e.who] : N.roles.length > 2 ? "Tout le monde" : "Nous deux";
       L.push(`DESCRIPTION:${icsEsc((e.note ? e.note + "\n\n" : "") + "Pour : " + who)}`);
     }
     L.push("END:VEVENT");
