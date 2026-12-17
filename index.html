@@ -144,6 +144,7 @@ h3.dayt{font-size:22px;margin:22px 0 14px;letter-spacing:-.01em}
 .ck svg{width:15px;height:15px;stroke-width:3}
 .item .tx{flex:1;text-align:left;font-size:17px;padding:10px 0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .item .tx>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item .ie{font-style:normal;font-size:19px;line-height:1;margin-right:-2px}
 .item .tx small{font-size:13.5px;color:var(--mut)}
 .qty{font-weight:700;background:var(--soft);border-radius:7px;padding:0 7px;font-size:15px}
 .item.done .tx>span{text-decoration:line-through;color:var(--mut)}
@@ -590,11 +591,128 @@ function vLists(){const ls=listsSorted(),pin=ls.filter(l=>l.pinned),rest=ls.filt
  (ls.length?(pin.length?`<div class="sect">Épinglées</div><div class="grp">${pin.map(row).join('')}</div>`:'')+(rest.length?`<div class="sect">Listes</div><div class="grp">${rest.map(row).join('')}</div>`:'')
  :`<div class="empty">${I.check}<h4>Aucune liste pour le moment</h4><p>Créez votre première liste pour organiser ce que vous partagez à deux.</p>${sugBox('li')}</div>`)}
 
+const FOOD=`🥑 avocat
+🥭 mangue
+🍎 pomme
+🍐 poire
+🍊 orange,clementine,mandarine,pamplemousse
+🍋 citron,citron vert
+🍌 banane
+🍉 pasteque,melon
+🍇 raisin
+🍓 fraise,framboise
+🫐 myrtille,mure,cassis
+🍒 cerise
+🍑 peche,abricot,nectarine,brugnon,prune
+🍍 ananas
+🥥 noix de coco,coco
+🥝 kiwi
+🍋 fruit de la passion
+🍅 tomate,tomate cerise
+🍆 aubergine
+🥔 pomme de terre,patate
+🍠 patate douce
+🥕 carotte,navet
+🌽 mais
+🌶️ piment
+🫑 poivron
+🥒 concombre,cornichon,courgette
+🥬 salade,laitue,mache,roquette,epinard,chou,blette,endive,poireau,celeri,fenouil,chou fleur,artichaut,asperge
+🥦 brocoli
+🧄 ail
+🧅 oignon,echalote
+🍄 champignon
+🫚 gingembre
+🌿 persil,basilic,coriandre,menthe,ciboulette,thym,romarin,herbe,aneth
+🥜 cacahuete,arachide,amande,noisette,noix,pistache,cajou
+🌰 chataigne,marron
+🫘 haricot,lentille,pois chiche,feve
+🫛 petit pois,haricot vert,pois
+🍞 pain,pain de mie,brioche
+🥖 baguette
+🥐 croissant,pain au chocolat,viennoiserie
+🥯 bagel
+🧇 gaufre
+🥞 crepe,pancake
+🧈 beurre,margarine
+🧀 fromage,emmental,gruyere,comte,camembert,brie,mozzarella,parmesan,chevre,raclette,feta,ricotta,mascarpone,roquefort,reblochon,burrata
+🥚 oeuf
+🥛 lait,yaourt,creme,creme fraiche,fromage blanc,skyr,petit suisse,lait d amande,lait d avoine
+🍗 poulet,dinde,cuisse de poulet,blanc de poulet,escalope
+🍖 viande,jambon,porc,agneau,veau,rosbif,saucisson,chorizo,pate de campagne,rillettes
+🥩 steak,boeuf,entrecote,viande hachee,bavette,cote de boeuf
+🥓 lardon,bacon
+🌭 saucisse,merguez,hot dog,knacki
+🍔 burger,hamburger,steak hache
+🍕 pizza
+🌮 taco,tacos
+🌯 wrap,tortilla,fajita,burrito
+🥙 kebab,falafel
+🥪 sandwich
+🍝 pates,spaghetti,tagliatelle,penne,coquillette,fusilli,lasagne,macaroni,gnocchi
+🥟 ravioli,gyoza,nem
+🍜 nouille,ramen,soupe
+🍚 riz,semoule,quinoa,boulgour
+🍣 sushi,maki
+🍤 crevette,gambas
+🐟 poisson,saumon,cabillaud,thon,colin,truite,sardine,maquereau,surimi,lieu
+🦪 huitre,moule,fruits de mer,coquille saint jacques
+🥫 conserve,sauce tomate,coulis,mais en boite
+🧂 sel,poivre,epice,paprika,curry,cumin
+🫒 olive,huile,huile d olive,vinaigre,vinaigrette
+🍯 miel,confiture,pate a tartiner,nutella,sirop d erable
+🥫 ketchup,mayonnaise,moutarde,pesto,sauce
+🌾 farine,levure,flocons d avoine,avoine
+🍬 sucre,bonbon,sucre glace
+🍫 chocolat,cacao
+🍪 biscuit,cookie,gateau sec,madeleine,speculoos
+🎂 gateau,gateau d anniversaire
+🧁 muffin,cupcake
+🍩 donut,beignet
+🥧 tarte,quiche,pate a tarte,pate feuilletee,pate brisee
+🍮 flan,creme dessert,compote
+🍦 glace,sorbet
+🍿 pop corn,popcorn
+🥨 bretzel,chips,aperitif,crackers
+🥣 cereale,muesli,granola
+☕ cafe,capsule,dosette
+🍵 the,tisane,infusion
+🧃 jus,jus d orange,compote a boire
+🥤 soda,coca,limonade,ice tea,sirop
+💧 eau,eau gazeuse,bouteille d eau
+🍺 biere
+🍷 vin,rose,vin rouge,vin blanc
+🥂 champagne,cremant,prosecco
+🍸 alcool,rhum,vodka,gin,whisky,pastis
+🧊 glacon
+🥗 salade composee,taboule,crudite
+🧻 papier toilette,essuie tout,mouchoir,sopalin
+🧼 savon,liquide vaisselle,pastille lave vaisselle,lave vaisselle
+🧴 shampoing,apres shampoing,gel douche,creme solaire,deodorant,lotion
+🪥 brosse a dents,dentifrice,fil dentaire
+🧽 eponge
+🗑️ sac poubelle,poubelle
+🧺 lessive,adoucissant
+🧹 balai,serpilliere,javel,nettoyant
+💊 medicament,doliprane,paracetamol,vitamine
+🩹 pansement
+🍼 biberon,lait infantile
+🐾 croquette,patee,litiere
+🔋 pile,batterie
+💡 ampoule
+🌸 fleur,bouquet
+🕯️ bougie
+🎁 cadeau`.split('\n').flatMap(l=>{const i=l.indexOf(' ');return l.slice(i+1).split(',').map(k=>[k.trim(),l.slice(0,i)])});
+const nrm=t=>String(t).toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+let FRE=null;
+function itemEmo(t){t=String(t||'');if(/^\p{Extended_Pictographic}/u.test(t))return'';
+ if(!FRE)FRE=FOOD.map(([k,e])=>[nrm(k),e]).sort((a,b)=>b[0].split(' ').length-a[0].split(' ').length||b[0].length-a[0].length).map(([k,e])=>[new RegExp('(^| )'+k.split(' ').map(w=>w+'(?:s|x)?').join(' ')+'(?= |$)'),e]);
+ const n=nrm(t);let best=null;for(const[re,e]of FRE){const m=re.exec(n);if(!m)continue;const at=m.index+m[1].length;if(!best||at<best[0])best=[at,e]}return best?best[1]:''}
 function vList(){const l=S.lists[ui.list],it=sortItems(itemsOf(l.id)),dn=it.filter(i=>i.done).length,pc=it.length?Math.round(dn*100/it.length):0,act=it.filter(i=>!i.done);
  return`<header class="top"><button class="rb" data-act="closelist" aria-label="Retour">${I.back}</button><h1>${esc(l.emoji||'📝')} ${esc(l.title)}</h1><div class="pill"><button data-lmore="${esc(l.id)}" aria-label="Modifier la liste">${I.edit}</button><button data-act="listmenu" aria-label="Plus d'actions">${I.dots}</button></div></header>
 <div class="prog"><span>${pc}%</span><span>${dn}/${it.length}</span></div><div class="bar"><i style="width:${pc}%"></i></div>
 ${ui.reorder?`<div class="reo">Utilise ↑ ↓ pour changer l'ordre<button class="lk" data-act="reorder">Terminer</button></div>`:''}
-${it.length?it.map(i=>{const k=act.indexOf(i);return`<div class="item${i.done?' done':''}"><button class="ck" data-item="${esc(i.id)}" role="checkbox" aria-checked="${!!i.done}" aria-label="${esc(i.text)}"><span>${i.done?I.tick:''}</span></button><button class="tx" data-iedit="${esc(i.id)}"><span>${i.qty?`<b class="qty">${esc(i.qty)}</b>`:''}${esc(i.text)}${i.by&&!i.done&&!ui.reorder?av(i.by):''}</span>${i.note?`<small>${esc(i.note)}</small>`:''}</button>${ui.reorder&&!i.done?`<button class="ib" data-mv="-1" data-id="${esc(i.id)}" aria-label="Monter" ${k===0?'disabled style="opacity:.3"':''}>${I.up}</button><button class="ib" data-mv="1" data-id="${esc(i.id)}" aria-label="Descendre" ${k===act.length-1?'disabled style="opacity:.3"':''}>${I.down}</button>`:''}</div>`}).join(''):`<p class="note" style="margin-top:30px">Liste vide : ajoutez un premier élément en bas.${dict?' Le micro permet de dicter plusieurs éléments d\'un coup.':''}</p>`}`}
+${it.length?it.map(i=>{const k=act.indexOf(i);return`<div class="item${i.done?' done':''}"><button class="ck" data-item="${esc(i.id)}" role="checkbox" aria-checked="${!!i.done}" aria-label="${esc(i.text)}"><span>${i.done?I.tick:''}</span></button><button class="tx" data-iedit="${esc(i.id)}"><span>${itemEmo(i.text)?`<em class="ie" aria-hidden="true">${itemEmo(i.text)}</em>`:''}${i.qty?`<b class="qty">${esc(i.qty)}</b>`:''}${esc(i.text)}${i.by&&!i.done&&!ui.reorder?av(i.by):''}</span>${i.note?`<small>${esc(i.note)}</small>`:''}</button>${ui.reorder&&!i.done?`<button class="ib" data-mv="-1" data-id="${esc(i.id)}" aria-label="Monter" ${k===0?'disabled style="opacity:.3"':''}>${I.up}</button><button class="ib" data-mv="1" data-id="${esc(i.id)}" aria-label="Descendre" ${k===act.length-1?'disabled style="opacity:.3"':''}>${I.down}</button>`:''}</div>`}).join(''):`<p class="note" style="margin-top:30px">Liste vide : ajoutez un premier élément en bas.${dict?' Le micro permet de dicter plusieurs éléments d\'un coup.':''}</p>`}`}
 
 function vMoney(){const mkk=ui.mMonth,[y,m]=mkk.split('-').map(Number),mx=exps().filter(x=>(x.date||'').slice(0,7)===mkk).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.t||0)-(a.t||0)),tot=mx.reduce((a,x)=>a+(+x.amount||0),0),tr=transfers();
  let h=`<header class="top"><button class="rb" data-go="accueil" aria-label="Retour">${I.back}</button><h1>Budget</h1><div class="pill"><button data-act="search-ex" aria-label="Rechercher">${I.search}</button><button data-act="newexp" aria-label="Nouvelle dépense">${I.plus}</button></div></header>
