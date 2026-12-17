@@ -350,8 +350,7 @@ bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c
 };
 
 /* ---------- données ---------- */
-const NM=(window.ND_CONFIG||{}).names||[];
-const DEF={name:'Nous deux',cur:'EUR',since:new Date().toISOString().slice(0,10),a:{name:String(NM[0]||'Moi'),color:'#2f6fed'},b:{name:String(NM[1]||'Toi'),color:'#ef6a8a'}};
+const DEF={name:'Nous deux',cur:'EUR',since:new Date().toISOString().slice(0,10),a:{name:'Moi',color:'#2f6fed'},b:{name:'Toi',color:'#ef6a8a'}};
 const COLL=['events','lists','items','expenses','notes','ideas','templates'];
 const S={space:null};COLL.forEach(c=>S[c]={});
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:null;
@@ -776,7 +775,7 @@ function webDict(){const R=window.SpeechRecognition||window.webkitSpeechRecognit
 
 /* ---------- compte et synchronisation ---------- */
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.5-7.5-10A4.2 4.2 0 0 1 12 7.5 4.2 4.2 0 0 1 19.5 10C19.5 15.5 12 20 12 20z"/></svg>';
-function gate(html){ready=false;document.body.dataset.view='auth';$('#composer').hidden=true;$('#main').innerHTML=`<div class="auth"><div class="logo">${HEART}</div><h1>Nous deux</h1>${html}</div>`}
+function gate(html,cb){ready=false;document.body.dataset.view='auth';$('#composer').hidden=true;$('#main').innerHTML=`<div class="auth"><div class="logo">${HEART}</div><h1>Nous deux</h1>${html}</div>`;cb&&cb()}
 const urlCode=()=>{const c=new URLSearchParams(location.search).get('code')||'';if(c)try{localStorage.setItem('nd-code',c)}catch(e){}return(c||(()=>{try{return localStorage.getItem('nd-code')||''}catch(e){return''}})()).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)};
 function authScreen(msg){gate(`<p>Votre petit coin à deux.</p><form class="card" id="authf"><label for="a-mail">E-mail</label><input id="a-mail" type="email" autocomplete="username" required>
 <label for="a-pw">Mot de passe</label><input id="a-pw" type="password" autocomplete="current-password" minlength="6" required>
@@ -789,12 +788,29 @@ ${urlCode()?'<p class="note" style="color:#fff">Première fois ? Touche « Crée
    if(!r.data.session){err.textContent='Compte créé : ouvre l\'e-mail de confirmation, puis reviens te connecter.';return}
    enter(r.data.session.user)}catch(e){err.textContent='Connexion impossible. Vérifie ta connexion internet.'}finally{f.querySelectorAll('button').forEach(b=>b.disabled=false)}};
  f.addEventListener('submit',e=>{e.preventDefault();run('in')});f.querySelector('[data-mode=up]').addEventListener('click',()=>run('up'))}
-function joinScreen(){gate(`<p>Dernière étape : rejoindre votre espace.</p><form class="card" id="joinf"><label for="j-code">Code d'invitation</label><input id="j-code" class="code" value="${esc(urlCode())}" autocomplete="off" autocapitalize="characters" required>
-<label>Je suis</label>${seg('j-role',[['a',esc(DEF.a.name)],['b',esc(DEF.b.name)]],'a')}
-<button class="btn">Rejoindre</button><button class="btn ghost" type="button" id="j-out">Changer de compte</button><p class="err" id="j-err"></p></form>`);
- $('#j-out').onclick=logout;
- $('#joinf').addEventListener('submit',async e=>{e.preventDefault();const err=$('#j-err'),code=$('#j-code').value.trim().toUpperCase();err.textContent='';if(!code){err.textContent='Entre le code reçu.';return}
-  const{error}=await sb.rpc('join_space',{p_code:code,p_role:segV('j-role')||'a'});if(error){err.textContent=(error.message||'Erreur').replace(/^.*?:\s*/,'');return}
+const errTxt=e=>{const m=String(e?.message||'Erreur');return /function|schema cache/i.test(m)?'Mise à jour de la base nécessaire (voir LISEZMOI).':m};
+function joinScreen(mode){const code=urlCode();mode=mode||(code?'join':'choose');
+ if(mode==='choose')return gate(`<p>Dernière étape : votre espace à deux.</p><div class="card"><button class="btn" id="j-new" style="margin-top:4px">Créer notre espace</button><button class="btn ghost" id="j-have">J'ai reçu un code</button>
+<p class="note">Une seule personne du couple crée l'espace, puis envoie le lien à l'autre.</p><button class="btn ghost" type="button" id="j-out">Changer de compte</button></div>`,()=>{$('#j-new').onclick=()=>joinScreen('create');$('#j-have').onclick=()=>joinScreen('join');$('#j-out').onclick=logout});
+ if(mode==='create'){gate(`<p>Créer votre espace à deux.</p><form class="card" id="cf"><label for="c-a">Ton prénom (ou surnom)</label><input id="c-a" maxlength="24" required>
+<label for="c-b">Celui de ton/ta partenaire</label><input id="c-b" maxlength="24" required><label for="c-since">Ensemble depuis (facultatif)</label><input id="c-since" type="date">
+<button class="btn">Créer l'espace</button><button class="btn ghost" type="button" id="c-back">Retour</button><p class="err" id="c-err"></p></form>`);
+  $('#c-back').onclick=()=>joinScreen('choose');
+  $('#cf').addEventListener('submit',async e=>{e.preventDefault();const a=$('#c-a').value.trim(),b=$('#c-b').value.trim(),since=$('#c-since').value,err=$('#c-err'),btn=$('#cf .btn');if(!a||!b){err.textContent='Entre vos deux prénoms.';return}btn.disabled=true;err.textContent='';
+   try{const r=await sb.rpc('create_space');if(r.error)throw r.error;const sid=r.data.id;
+    const w=await sb.from('docs').upsert({space_id:sid,col:'space',id:'main',data:{name:a+' & '+b,cur:'EUR',since:okDate(since)?since:today(),a:{name:a,color:'#2f6fed'},b:{name:b,color:'#ef6a8a'}}});if(w.error)throw w.error;
+    enter(user,true)}catch(x){err.textContent=errTxt(x);btn.disabled=false}});return}
+ gate(`<p>Rejoindre l'espace de ton/ta partenaire.</p><form class="card" id="joinf"><label for="j-code">Code d'invitation</label><input id="j-code" class="code" value="${esc(code)}" autocomplete="off" autocapitalize="characters" required>
+<div id="j-roles"></div><button class="btn" id="j-go" disabled>Rejoindre</button><button class="btn ghost" type="button" id="j-back">Retour</button><p class="err" id="j-err"></p></form>`);
+ $('#j-back').onclick=()=>{try{localStorage.removeItem('nd-code')}catch(x){}if(location.search)history.replaceState(null,'',location.pathname+location.hash);joinScreen('choose')};
+ let role=null,tm,seq=0;
+ const look=async()=>{const c=$('#j-code').value.trim().toUpperCase(),box=$('#j-roles'),go=$('#j-go'),err=$('#j-err');role=null;go.disabled=true;err.textContent='';box.innerHTML='';if(c.length<6)return;const n=++seq;
+  const{data,error}=await sb.rpc('space_preview',{p_code:c});if(n!==seq)return;if(error){err.textContent=errTxt(error);return}if(!data){err.textContent='Code inconnu : vérifie-le.';return}
+  const tk=data.taken||[],free=['a','b'].filter(k=>!tk.includes(k));if(!free.length){err.textContent='Cet espace a déjà ses deux membres.';return}
+  role=free[0];box.innerHTML=`<label>Je suis</label><div class="seg" data-seg="j-role">${['a','b'].map(k=>`<button type="button" data-v="${k}" class="${k===role?'on':''}" ${tk.includes(k)?'disabled style="opacity:.35"':''}>${esc(data[k]||(k==='a'?'Personne 1':'Personne 2'))}</button>`).join('')}</div>`;go.disabled=false};
+ $('#j-code').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(look,350)});look();
+ $('#joinf').addEventListener('submit',async e=>{e.preventDefault();const err=$('#j-err'),c=$('#j-code').value.trim().toUpperCase();role=segV('j-role')||role;if(!role)return;err.textContent='';
+  const{error}=await sb.rpc('join_space',{p_code:c,p_role:role});if(error){err.textContent=errTxt(error);return}
   try{localStorage.removeItem('nd-code')}catch(x){}if(location.search)history.replaceState(null,'',location.pathname+location.hash);enter(user)})}
 async function logout(){try{await sb.auth.signOut()}catch(e){}try{Object.keys(localStorage).filter(k=>k.startsWith('nd-cache-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.replace(location.pathname)}
 function apply(col,id,data){if(col==='space'){if(id==='main')S.space=data?{...data}:null}else if(COLL.includes(col)){if(data)S[col][id]={...data,id};else delete S[col][id]}}
@@ -805,7 +821,7 @@ function subscribe(){if(rt)sb.removeChannel(rt);rt=sb.channel('docs-'+spaceId).o
   if(Q[r.col+'/'+r.id]&&p.eventType!=='DELETE'&&JSON.stringify(S[r.col]?.[r.id]??S.space)===JSON.stringify(r.data))return;
   apply(r.col,r.id,p.eventType==='DELETE'?null:r.data);saveCache();clearTimeout(rtT);rtT=setTimeout(render,60)}).subscribe()}
 async function meta(){const[m,c]=await Promise.all([sb.from('members').select('role').eq('space_id',spaceId),sb.from('spaces').select('code').eq('id',spaceId).single()]);partnerIn=(m.data||[]).some(x=>x.role!==myRole);spaceCode=c.data?.code||'';render()}
-async function enter(u){user=u;gate('<p>Chargement…</p>');
+async function enter(u,fresh){user=u;gate('<p>Chargement…</p>');
  const{data,error}=await sb.from('members').select('space_id,role').eq('user_id',u.id).limit(1);
  if(error)return gate(`<p>Impossible de charger vos données.</p><button class="btn" onclick="location.reload()">Réessayer</button>`);
  if(!data.length)return joinScreen();
@@ -813,7 +829,7 @@ async function enter(u){user=u;gate('<p>Chargement…</p>');
  try{const c=JSON.parse(localStorage.getItem('nd-cache-'+spaceId)||'null');if(c)for(const k in S)if(c[k])S[k]=c[k]}catch(e){}
  ready=true;render();setBanner('');
  try{await loadAll()}catch(e){setBanner('Hors ligne : affichage des dernières données connues.')}
- subscribe();meta().catch(()=>{})}
+ subscribe();meta().then(()=>{if(fresh)invite()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sb&&spaceId&&!local){loadAll().then(()=>setBanner('')).catch(()=>{});if(rt&&rt.state!=='joined')subscribe()}});
 async function connect(){setupDict(webDict());
  if(!CFG.url||!CFG.key||!window.supabase){loadLocal();setBanner(CFG.url?'Connexion au serveur impossible : mode démo sur cet appareil.':'Mode démo : les données restent sur cet appareil.');ready=true;return render()}

@@ -6,12 +6,12 @@ Elle tourne sur **GitHub Pages** (gratuit) avec **Supabase** (gratuit) pour les 
 ## Mise en route (une seule fois)
 
 1. **Supabase** : créer un projet, puis *SQL Editor* → coller `supabase/schema.sql` → *Run*.
-   Ensuite créer votre espace : `insert into public.spaces(code) values ('VOTRECODE');`
+   Chaque couple crée ensuite son espace directement depuis l'app (« Créer notre espace »).
 2. **Supabase → Authentication → Sign In / Providers → Email** : désactiver *Confirm email*.
 3. **Supabase → Project Settings → API** : copier *Project URL* et la clé *anon public* dans `config.js`.
    (Ces deux valeurs sont faites pour être publiques. Ne jamais mettre la clé *service_role* / *secret* ici.)
 4. **GitHub → Settings → Pages** : *Deploy from a branch*, branche `main`, dossier `/ (root)`.
-5. Ouvrir l'adresse `https://<pseudo>.github.io/nous-deux/?code=VOTRECODE`, créer son compte, choisir son prénom.
+5. Ouvrir `https://<pseudo>.github.io/nous-deux/`, créer son compte puis « Créer notre espace » ; l'app donne un lien avec le code à envoyer à son/sa partenaire.
    Sur iPhone : Safari → Partager → **Sur l'écran d'accueil**.
 
 ## Ce qui est automatique
