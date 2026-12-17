@@ -267,6 +267,7 @@ body[data-view=auth]{background:linear-gradient(180deg,var(--sky1) 0,var(--sky2)
 .covbtns{display:flex;gap:8px;justify-content:center;margin:-4px 0 14px;flex-wrap:wrap}
 .covbtns .btn{min-height:38px;font-size:14px;padding:0 16px}
 .covbtns input{display:none}
+.map svg{width:auto;height:auto}
 .map{height:190px;border-radius:22px;overflow:hidden;margin:0 0 14px;background:var(--soft);z-index:0}
 .code-big{font-size:30px;font-weight:800;letter-spacing:.25em;text-align:center;background:var(--soft);border-radius:20px;padding:16px 0;margin:6px 0 12px;user-select:all}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -377,8 +378,8 @@ function me(){if(!local)return myRole;try{return localStorage.getItem('nd-me')==
 const oth=k=>k==='a'?'b':'a';
 const P=k=>sp()[k==='b'?'b':'a'];
 const photoSrc=p=>{const u=String(p.photo||'');return u.startsWith(STORE)&&!/["'()\s<>]/.test(u)?u:(local&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.pd||'')?p.pd:'')};
-const safeImg=u=>{u=String(u||'');return(/^https:\/\/upload\.wikimedia\.org\//.test(u)||u.startsWith(STORE))&&!/["'()\s<>\\]/.test(u)?u:''};
-const evImg=e=>e.imgq==='manual'||(e.place&&e.imgq===e.place.trim())?safeImg(e.img):'';
+const safeImg=u=>{u=String(u||'');return(/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u)||u.startsWith(STORE))&&!/["'()\s<>\\]/.test(u)?u:''};
+const evImg=e=>e.imgq==='manual'||(e.place&&e.imgq===e.place.trim()&&e.ev===2)?safeImg(e.img):'';
 const av=(k,cls='')=>{const p=P(k),src=photoSrc(p);return`<span class="av ${cls}" style="--c:${p.color}">${esc((p.name.trim()[0]||'?').toUpperCase())}${src?`<img src="${esc(src)}" alt="">`:''}</span>`};
 const whoAv=w=>w==='a'||w==='b'?av(w):`<span class="avs2">${av('a')}${av('b')}</span>`;
 const whoName=w=>w==='a'||w==='b'?P(w).name:'Nous deux';
@@ -530,7 +531,7 @@ const maps=p=>{const q=encodeURIComponent(p);return`<a href="https://maps.apple.
 function evDetail(id,d){const e=S.events[id];if(!e)return;d=(okDate(d)&&occStart(e,d))||e.date;const n=dayDiff(today(),d),sp_=span(e),l=addD(d,sp_);
  const when=sp_?`Du ${dlong(d).toLowerCase()} au ${dlong(l).toLowerCase()}`:dlong(d),hrs=allDay(e)?(sp_?plural(sp_+1,'jour')+' · toute la journée':'Toute la journée'):sp_?`${ft(e.start)} → ${e.end?ft(e.end)+' le '+pd(l).getDate()+' '+MC[pd(l).getMonth()]:'…'}`:timeLbl(e);
  const im=evImg(e),src=e.imgq==='manual'?'':(e.imgp||'');enrich(e);
- sheet('Événement',`${im?`<div class="cover" style="background-image:url('${esc(im)}')">${src?`<small>Photo : <a href="https://${esc(src.split(':')[0])}.wikipedia.org/wiki/${esc(encodeURIComponent(src.slice(3)))}" target="_blank" rel="noopener">Wikipédia</a></small>`:''}</div>`:''}
+ sheet('Événement',`${im?`<div class="cover" style="background-image:url('${esc(im)}')">${src?`<small>Photo : <a href="https://${esc(src.split(':')[0])}.wikipedia.org/wiki/${esc(encodeURIComponent(src.slice(src.indexOf(':')+1)))}" target="_blank" rel="noopener">Wikipédia</a></small>`:''}</div>`:''}
 <div class="covbtns"><label class="btn ghost">${I.edit}${im?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" data-cover="${esc(e.id)}"></label>${e.imgq==='manual'?`<button class="btn ghost" data-act="autocover" data-id="${esc(e.id)}">Photo auto</button>`:''}</div>
 <div class="evd">${im?'':`<div class="tile">${esc(e.emoji||'📅')}</div>`}<h3>${esc(e.title)}</h3><div class="chips"><span class="chip" style="--c:${ecol(e)}">${esc(when)}</span><span class="chip" style="--c:${ecol(e)}">${esc(hrs)}</span>${e.star?'<span class="chip" style="--c:#d99a00">⭐ Important</span>':''}</div>
 ${n>=0?`<p class="note" style="font-size:14.5px">${esc(inDays(d))}</p>`:dayDiff(today(),l)>=0?'<p class="note" style="font-size:14.5px">En cours</p>':''}</div>
@@ -747,20 +748,26 @@ function setupDict(d){dict=d;if(!d)return;
  syncMics()}
 /* ---------- photos et cartes automatiques ---------- */
 const BAD=/(blason|logo|flag|drapeau|coat_of_arms|armoiries|location|localisation|carte|_map|map_|plan_|icon|signature)/i;
-async function wikiImg(q){for(const lang of['fr','en']){const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=1200&pilicense=any`);if(!r.ok)throw new Error('wiki');const j=await r.json();
- const p=Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).find(p=>{const u=p.thumbnail?.source||'';return u&&!/\.svg/i.test(u)&&!BAD.test(u)});if(p)return{img:p.thumbnail.source,imgp:lang+':'+p.title}}return{img:'',imgp:''}}
-async function geocode(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q='+encodeURIComponent(q));if(!r.ok)throw new Error('geo');const j=await r.json();return j[0]?[+(+j[0].lat).toFixed(5),+(+j[0].lon).toFixed(5)]:null}
-const geoOk=e=>Array.isArray(e.geo)&&e.geo.length===2&&e.geo.every(Number.isFinite)&&e.place&&e.geoq===e.place.trim();
+const thumbOk=u=>!!u&&!/\.svg/i.test(u)&&!BAD.test(u);
+async function wikiImg(q){const r=await fetch(`https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=1200`);if(!r.ok)throw new Error('wiki');const j=await r.json();
+ const ps=Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index),w=q.toLowerCase().split(/\s+/).filter(x=>x.length>2);
+ const p=ps.find(p=>thumbOk(p.thumbnail?.source)&&w.some(x=>p.title.toLowerCase().includes(x)))||ps.find(p=>thumbOk(p.thumbnail?.source));return p?{img:p.thumbnail.source,imgp:'fr:'+p.title}:{img:'',imgp:''}}
+async function pageImg(wp){const k=wp.indexOf(':'),lang=wp.slice(0,k),t=wp.slice(k+1);if(!/^[a-z-]{2,12}$/.test(lang)||!t)return null;
+ const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=1200&titles=${encodeURIComponent(t)}`);if(!r.ok)throw new Error('wiki');const j=await r.json();
+ const p=Object.values(j.query?.pages||{})[0],u=p?.thumbnail?.source;return thumbOk(u)?{img:u,imgp:lang+':'+p.title}:null}
+async function locate(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&extratags=1&accept-language=fr&q='+encodeURIComponent(q));if(!r.ok)throw new Error('geo');
+ const b=(await r.json()).sort((x,y)=>(y.importance||0)-(x.importance||0))[0];return b?{geo:[+(+b.lat).toFixed(5),+(+b.lon).toFixed(5)],wp:String((b.extratags||{}).wikipedia||'')}:{geo:null,wp:''}}
+const geoOk=e=>Array.isArray(e.geo)&&e.geo.length===2&&e.geo.every(Number.isFinite)&&e.place&&e.geoq===e.place.trim()&&e.ev===2;
 const busy=new Set(),tried={};
-function enrich(e){const q=(e.place||'').trim();if(!q)return;const ni=e.imgq!=='manual'&&e.imgq!==q,ng=e.geoq!==q;if(!ni&&!ng)return;const key=e.id+'|'+q;if(busy.has(key)||tried[key]>Date.now())return;busy.add(key);
- setTimeout(async()=>{try{const[w,g]=await Promise.all([ni?wikiImg(q):null,ng?geocode(q):e.geo]);const cur=S.events[e.id];if(!cur||(cur.place||'').trim()!==q)return;
-  const o={...cur,geo:g||null,geoq:q};if(ni&&cur.imgq!=='manual')Object.assign(o,{img:w.img,imgq:q,imgp:w.imgp});put('events',o)}
+function enrich(e){const q=(e.place||'').trim();if(!q)return;const fresh=e.ev===2,ni=e.imgq!=='manual'&&(e.imgq!==q||!fresh),ng=e.geoq!==q||!fresh;if(!ni&&!ng)return;const key=e.id+'|'+q;if(busy.has(key)||tried[key]>Date.now())return;busy.add(key);
+ setTimeout(async()=>{try{const L=await locate(q);let w=null;if(ni){if(L.wp)w=await pageImg(L.wp).catch(()=>null);if(!w)w=await wikiImg(q)}
+  const cur=S.events[e.id];if(!cur||(cur.place||'').trim()!==q)return;const o={...cur,geo:L.geo,geoq:q,ev:2};if(w&&cur.imgq!=='manual')Object.assign(o,{img:w.img,imgq:q,imgp:w.imgp});put('events',o)}
   catch(x){tried[key]=Date.now()+120000}finally{busy.delete(key)}},0)}
 let leaf=null;
 function loadLeaflet(){if(leaf)return leaf;leaf=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';l.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';l.crossOrigin='';document.head.append(l);
  const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';s.crossOrigin='';s.onload=()=>res(window.L);s.onerror=()=>{leaf=null;rej()};document.head.append(s)});return leaf}
 async function showMap(g,place){try{const L=await loadLeaflet(),box=$('#evmap');if(!box||box._m)return;const m=L.map(box,{zoomControl:false,scrollWheelZoom:false,attributionControl:true}).setView(g,12);box._m=m;
- L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(m);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
  L.circleMarker(g,{radius:9,color:'#fff',weight:3,fillColor:'#ef6a8a',fillOpacity:1}).addTo(m).bindTooltip(String(place||''))}catch(e){const b=$('#evmap');if(b)b.remove()}}
 
 /* ---------- dictée (navigateur) ---------- */
