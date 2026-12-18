@@ -1,6 +1,6 @@
 // Service worker minimal : l'app s'ouvre même sans réseau (dernière version vue).
 // Réseau d'abord, pour que chaque mise à jour publiée arrive tout de suite.
-const CACHE = 'nous-deux-v6';
+const CACHE = 'nous-deux-v7';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(
