@@ -567,7 +567,7 @@ const nextR=k=>{const r=people();return r[(r.indexOf(k)+1)%r.length]};
 const P=k=>{const s=sp();return s[k]||person(S.space,isR(k)?k:'a')};
 const names=rs=>{const n=rs.map(k=>P(k).name);return n.length<2?n.join(''):n.slice(0,-1).join(', ')+' et '+n[n.length-1]};
 const photoSrc=p=>{const u=String(p.photo||'');return u.startsWith(STORE)&&!/["'()\s<>]/.test(u)?u:(local&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.pd||'')?p.pd:'')};
-const safeImg=u=>{u=String(u||'');return(/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u)||u.startsWith(STORE))&&!/["'()\s<>\\]/.test(u)?u:''};
+const safeImg=u=>{u=String(u||'');return(/^https:\/\/((upload|thumb)\.wikimedia\.org|(live|farm\d+)\.staticflickr\.com)\//.test(u)||/^https:\/\/api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/$/.test(u)||u.startsWith(STORE))&&!/["'()\s<>\\]/.test(u)?u:''};
 const evImg=e=>e.imgq==='manual'||(e.place&&e.imgq===e.place.trim()&&e.ev===2)?safeImg(e.img):'';
 const av=(k,cls='')=>{const p=P(k),src=photoSrc(p);return`<span class="av ${cls}" style="--c:${p.color}">${esc((p.name.trim()[0]||'?').toUpperCase())}${src?`<img src="${esc(src)}" alt="">`:''}</span>`};
 const avsAll=(rs=people())=>`<span class="avs2">${rs.slice(0,4).map(k=>av(k)).join('')}${rs.length>4?`<span class="av" style="--c:#8a8f9c">+${rs.length-4}</span>`:''}</span>`;
@@ -647,12 +647,24 @@ function actOf(t){t=String(t||'');if(!ARE){ARE=[];ACT.forEach(([e,k,w,kw],i)=>kw
 function guessEmo(t){const a=actOf(t);return a?a.e:(itemEmo(t)||'')}
 const evEmo=e=>e.emoji&&e.emoji!=='📅'?e.emoji:(guessEmo(e.title)||e.emoji||'📅');
 /* photo d'activité : une recherche par type d'activité, gardée en mémoire */
-const actBusy={};
-function actPic(e){const a=actOf(e.title);if(!a||!a.w)return null;let c=null;try{c=JSON.parse(localStorage.getItem('nd-act-'+a.k)||'null')}catch(x){}
- if(c&&c.v===1&&(c.img||Date.now()-(c.t||0)<7*864e5)){return c.img&&safeImg(c.img)?{img:c.img,src:c.src}:null}
- if(!actBusy[a.k]&&navigator.onLine!==false){actBusy[a.k]=1;(async()=>{let r=null,ok=true;for(const t of a.w.split(';')){try{r=await pageImg('fr:'+t)}catch(x){r=null;ok=false;break}if(r)break}
-  if(!r&&ok){try{const w=await wikiImg(a.w.split(';')[0]);if(w.img)r=w}catch(x){ok=false}}
-  try{if(ok)localStorage.setItem('nd-act-'+a.k,JSON.stringify({v:1,img:r?.img||'',src:r?.imgp||'',t:Date.now()}))}catch(x){}if(r)render()})().finally(()=>setTimeout(()=>delete actBusy[a.k],60000))}return null}
+const AQ={"spa": "spa relaxation pool", "massage": "massage spa", "anniv_mariage": "wedding rings", "mariage": "wedding ceremony", "anniv": "birthday cake candles", "noel": "christmas tree lights", "nouvel_an": "fireworks night", "valentin": "red roses", "halloween": "halloween pumpkins", "cremaillere": "housewarming party friends", "jardin": "garden flowers", "avion": "airplane wing sky", "train": "train travel", "voyage": "travel suitcase", "hotel": "hotel room", "camping": "camping tent", "piquenique": "picnic park", "bbq": "barbecue grill", "plage": "beach sea", "piscine": "swimming pool", "ski": "ski slope snow", "rando": "hiking mountain trail", "escalade": "rock climbing", "yoga": "yoga", "running": "running", "sport": "gym fitness", "velo": "cycling road", "surf": "surfing wave", "voile": "sailing boat", "kayak": "kayak river", "golf": "golf course", "tennis": "tennis court", "foot": "football stadium", "basket": "basketball court", "rugby": "rugby match", "boxe": "boxing gym", "equitation": "horse riding", "peche": "fishing lake", "patinoire": "ice skating rink", "danse": "dancing couple", "bowling": "bowling alley", "escape": "escape room", "laser": "laser tag", "billard": "billiards table", "karaoke": "karaoke microphone", "jeux": "board games", "jeux_video": "video games", "parc": "roller coaster", "zoo": "zoo animals", "aquarium": "aquarium fish", "cine": "cinema theater", "theatre": "theatre stage", "cirque": "circus", "opera": "opera house", "concert": "concert crowd", "musee": "museum gallery", "lecture": "library books", "shopping": "shopping street", "photo": "photographer camera", "vin": "wine tasting", "bar": "cocktail bar", "biere": "beer pub", "apero": "aperitif drinks", "brunch": "brunch", "resto": "restaurant dinner table", "pizza": "pizza", "sushi": "sushi", "burger": "burger", "raclette": "raclette cheese", "fondue": "cheese fondue", "crepe": "crepes", "glace": "ice cream", "patisserie": "pastry cafe", "curry": "indian curry", "chinois": "dim sum", "tacos": "tacos", "repas": "dinner table food", "fete": "party", "amoureux": "romantic dinner candles"};
+/* photos d'ambiance : Openverse (photos libres, surtout Flickr), Wikipédia en secours ; une recherche par activité, gardée */
+const actBusy={},actSaved=new Set();
+const ovImg=x=>{const u=String(x.url||'');return safeImg(u)?u:safeImg(x.thumbnail)};
+async function ovSearch(q){const r=await fetch('https://api.openverse.org/v1/images/?'+new URLSearchParams({q,page_size:'20',aspect_ratio:'wide',category:'photograph',mature:'false'}));if(!r.ok)throw new Error('ov');const j=await r.json();
+ return(j.results||[]).filter(x=>!x.width||x.width>=640).map(x=>{const u=ovImg(x),l=String(x.foreign_landing_url||'');return u?{u,c:(/^https:\/\/[^\s"'<>]+$/.test(l)?l:'https://openverse.org/image/'+encodeURIComponent(x.id))+'|'+String(x.creator||x.source||'Openverse').slice(0,40)}:null}).filter(Boolean).slice(0,12)}
+function actList(k){try{const c=JSON.parse(localStorage.getItem('nd-act2-'+k)||'null');if(c&&c.v===2&&(c.l.length||Date.now()-(c.t||0)<3*864e5))return c.l}catch(x){}return null}
+function actFetch(a){if(actBusy[a.k]||navigator.onLine===false)return;actBusy[a.k]=1;(async()=>{let l=[],ok=true;
+  if(AQ[a.k]){try{l=await ovSearch(AQ[a.k])}catch(x){ok=false}}
+  if(!l.length&&a.w){let r=null,wok=true;for(const t of a.w.split(';')){try{r=await pageImg('fr:'+t)}catch(x){wok=false;break}if(r)break}if(r)l=[{u:r.img,c:r.imgp}];else if(!wok)ok=false}
+  try{if(ok||l.length)localStorage.setItem('nd-act2-'+a.k,JSON.stringify({v:2,l,t:Date.now()}))}catch(x){}if(l.length)render()})().finally(()=>setTimeout(()=>delete actBusy[a.k],600000))}
+function actPic(e){const a=actOf(e.title);if(!a||!(AQ[a.k]||a.w))return null;const n=e.api||0,tag=a.k+':'+n;
+ if(e.aimgk===tag&&safeImg(e.aimg))return{img:e.aimg,src:e.aimgc||'',act:1};
+ const L=actList(a.k);if(!L){actFetch(a);return null}if(!L.length)return null;const p=L[n%L.length];
+ if(!actSaved.has(e.id+tag)&&S.events[e.id]){actSaved.add(e.id+tag);setTimeout(()=>{const cur=S.events[e.id];if(cur&&cur.title===e.title&&cur.aimgk!==tag)put('events',{...cur,aimg:p.u,aimgk:tag,aimgc:p.c})},0)}
+ return{img:p.u,src:p.c,act:1}}
+function credit(src){src=String(src||'');if(!src)return'';if(src.startsWith('https://')){const i=src.indexOf('|'),u=i<0?src:src.slice(0,i),n=i<0?'Openverse':src.slice(i+1);return`<small>Photo : <a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></small>`}
+ return`<small>Photo : <a href="https://${esc(src.split(':')[0])}.wikipedia.org/wiki/${esc(encodeURIComponent(src.slice(src.indexOf(':')+1)))}" target="_blank" rel="noopener">Wikipédia</a></small>`}
 const evPic=e=>{const i=evImg(e);if(i)return{img:i,src:e.imgq==='manual'?'':(e.imgp||''),own:1};return e.imgq==='manual'||e.noap?null:actPic(e)};
 const tileEv=e=>{const im=evPic(e)?.img;return im?`<span class="tile img" style="background-image:url('${esc(im)}')">${esc(evEmo(e))}</span>`:`<span class="tile">${esc(evEmo(e))}</span>`};
 const evRow=(e,d,long)=>{enrich(e);return`<button class="row" data-ev="${esc(e.id)}" data-d="${esc(d)}">${tileEv(e)}<span class="rt"><b>${e.star?'⭐ ':''}${esc(e.title)}</b><span class="chip" style="--c:${ecol(e)}">${esc(long?rangeLbl(e,d):timeLbl(e,d))}</span></span>${whoAv(e.who)}<i class="chev">›</i></button>`};
@@ -1053,8 +1065,8 @@ const maps=p=>{const q=encodeURIComponent(p);return`<a href="https://maps.apple.
 function evDetail(id,d){const e=S.events[id];if(!e)return;d=(okDate(d)&&occStart(e,d))||e.date;const n=dayDiff(today(),d),sp_=span(e),l=addD(d,sp_);
  const when=sp_?`Du ${dlong(d).toLowerCase()} au ${dlong(l).toLowerCase()}`:dlong(d),hrs=allDay(e)?(sp_?plural(sp_+1,'jour')+' · toute la journée':'Toute la journée'):sp_?`${ft(e.start)} → ${e.end?ft(e.end)+' le '+pd(l).getDate()+' '+MC[pd(l).getMonth()]:'…'}`:timeLbl(e);
  const pic=evPic(e),im=pic?.img||'',src=pic?.src||'';enrich(e);
- sheet('Événement',`${im?`<div class="cover" style="background-image:url('${esc(im)}')">${src?`<small>Photo : <a href="https://${esc(src.split(':')[0])}.wikipedia.org/wiki/${esc(encodeURIComponent(src.slice(src.indexOf(':')+1)))}" target="_blank" rel="noopener">Wikipédia</a></small>`:''}</div>`:''}
-<div class="covbtns"><label class="btn ghost">${I.edit}${im?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" data-cover="${esc(e.id)}"></label>${e.imgq==='manual'||e.noap?`<button class="btn ghost" data-act="autocover" data-id="${esc(e.id)}">Photo auto</button>`:im?`<button class="btn ghost" data-act="nocover" data-id="${esc(e.id)}">Sans photo</button>`:''}</div>
+ sheet('Événement',`${im?`<div class="cover" style="background-image:url('${esc(im)}')">${credit(src)}</div>`:''}
+<div class="covbtns"><label class="btn ghost">${I.edit}${im?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" data-cover="${esc(e.id)}"></label>${e.imgq==='manual'||e.noap?`<button class="btn ghost" data-act="autocover" data-id="${esc(e.id)}">Photo auto</button>`:im?`${pic.act?`<button class="btn ghost" data-act="nextpic" data-id="${esc(e.id)}">Autre photo</button>`:''}<button class="btn ghost" data-act="nocover" data-id="${esc(e.id)}">Sans photo</button>`:''}</div>
 <div class="evd">${im?'':`<div class="tile">${esc(evEmo(e))}</div>`}<h3>${esc(e.title)}</h3><div class="chips"><span class="chip" style="--c:${ecol(e)}">${esc(when)}</span><span class="chip" style="--c:${ecol(e)}">${esc(hrs)}</span>${e.star?'<span class="chip" style="--c:#d99a00">⭐ Important</span>':''}</div>
 ${n>=0?`<p class="note" style="font-size:14.5px">${esc(inDays(d))}</p>`:dayDiff(today(),l)>=0?'<p class="note" style="font-size:14.5px">En cours</p>':''}</div>
 <div class="form">${e.place?`<div class="fv">${I.place}<span>Lieu</span><b>${esc(e.place)}</b></div>`:''}
@@ -1327,6 +1339,7 @@ function act(a,el){switch(a){
  case'sharelink':{const u=inviteLink(),t='Rejoins-moi sur Chez nous '+kind().e+' Code : '+spaceCode;if(navigator.share)return navigator.share({title:'Chez nous',text:t,url:u}).catch(()=>{});return act('copylink')}
  case'copylink':{const u=inviteLink();navigator.clipboard?.writeText(u).then(()=>toast('Lien copié'),()=>toast(u));return}
  case'nocover':{const e=S.events[el.dataset.id];if(!e)return;put('events',{...e,img:'',imgq:'manual',imgp:'',noap:1});closeSheet();return setTimeout(()=>evDetail(e.id),50)}
+ case'nextpic':{const e=S.events[el.dataset.id];if(!e)return;put('events',{...e,api:(e.api||0)+1,aimg:'',aimgk:''});closeSheet();return setTimeout(()=>evDetail(e.id),50)}
  case'autocover':{const e=S.events[el.dataset.id];if(!e)return;put('events',{...e,img:'',imgq:'',imgp:'',noap:0});closeSheet();return setTimeout(()=>evDetail(e.id),50)}
  case'rmphoto':{const k=el.dataset.k,cur=S.space||{},o={...cur,[k]:{...(cur[k]||{})}};delete o[k].photo;delete o[k].pd;putSpace(o);closeSheet();return toast('Photo retirée')}
  case'delev':{const o={...S.events[el.dataset.id]};closeSheet();del('events',o.id);return toast('Événement supprimé',()=>put('events',o))}
