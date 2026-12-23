@@ -43,3 +43,12 @@ Elle tourne sur **GitHub Pages** (gratuit) avec **Supabase** (gratuit) pour les 
 1. **SQL Editor** → New query → coller `supabase/mise-a-jour-3.sql` → *Run*.
 2. **Edge Functions** → `notify` → *Code* → remplacer tout par `supabase/functions/notify/index.ts` → *Deploy*
    (laisser « Verify JWT » désactivé).
+
+## Mise à jour 5 : rappel avant chaque événement
+
+1. **SQL Editor** → New query → coller `supabase/mise-a-jour-5.sql` → *Run*.
+2. **Edge Functions** → `notify` → *Code* → remplacer tout par `supabase/functions/notify/index.ts` → *Deploy*
+   (laisser « Verify JWT » désactivé).
+
+Chaque événement avec une heure envoie une notification 1 h avant (réglable dans « Rappel » :
+aucun, 15 min, 30 min, 1 h, 2 h, 1 jour). Seules les personnes concernées la reçoivent.

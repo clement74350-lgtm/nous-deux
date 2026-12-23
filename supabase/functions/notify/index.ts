@@ -1,6 +1,7 @@
 // Chez nous : fonction « notify » (Supabase Edge Function).
 // - notifications push quand l'autre ajoute quelque chose (appelée par la base),
 // - rappels du matin : événements du lendemain, tâches du jour, dates clés,
+// - rappel avant chaque événement (1 h avant par défaut, réglable par événement),
 // - flux d'agenda (.ics) pour l'abonnement dans Calendrier sur iPhone.
 // À déployer avec « Verify JWT » désactivé : la sécurité est faite ici.
 import webpush from "npm:web-push@3.6.7";
@@ -184,6 +185,45 @@ async function daily() {
   return sent;
 }
 
+// ---------- rappel avant l'événement (appelé toutes les 5 minutes) ----------
+const PARIS = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+function parisOffset(ms: number) { // minutes d'avance de Paris sur UTC à cet instant
+  const p: Record<string, number> = {};
+  for (const x of PARIS.formatToParts(new Date(Math.floor(ms / 60000) * 60000))) if (x.type !== "literal") p[x.type] = +x.value;
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - Math.floor(ms / 60000) * 60000) / 60000);
+}
+function parisToUtc(date: string, time: string) {
+  const [y, m, d] = date.split("-").map(Number), [h, mi] = time.split(":").map(Number);
+  const g = Date.UTC(y, m - 1, d, h, mi);
+  return g - parisOffset(g - parisOffset(g) * 60000) * 60000;
+}
+const inTxt = (min: number) => { const m = Math.max(5, Math.round(min / 5) * 5), h = Math.floor(m / 60), r = m % 60; return "Dans " + (h ? `${h} h${r ? " " + String(r).padStart(2, "0") : ""}` : `${r} min`); };
+async function soon() {
+  const now = Date.now(), td = parisDay(), days = [td, addD(td, 1)];
+  const rows = await sql`select space_id, id, data from docs where col = 'events'`;
+  const infos: Record<string, Awaited<ReturnType<typeof spaceInfo>>> = {};
+  let sent = 0;
+  for (const r of rows) {
+    const e: Doc = r.data || {};
+    if (e.allDay || !/^\d\d:\d\d$/.test(e.start || "")) continue;
+    const rem = e.remind === undefined || e.remind === null ? 60 : +e.remind;
+    if (!(rem > 0) || rem > 1440) continue;
+    for (const d of days) {
+      if (!startsOn(e, d)) continue;
+      const st = parisToUtc(d, e.start), due = st - rem * 60000;
+      if (st <= now || due > now + 150000 || due < now - 15 * 60000) continue;
+      const key = `soon:${r.space_id}:${r.id}:${d}:${e.start}:${rem}`;
+      const ins = await sql`insert into push_sent(key) values (${key}) on conflict do nothing returning key`;
+      if (!ins.length) continue;
+      const N = (infos[r.space_id] ||= await spaceInfo(r.space_id));
+      const to = isRole(e.who) && N.roles.includes(e.who) ? [e.who] : N.roles;
+      sent += await push(r.space_id, to, { title: `${e.emoji || "📅"} ${cut(e.title, 60)}`, body: `${inTxt((st - now) / 60000)} · ${ft(e.start)}${e.place ? " · " + cut(e.place, 40) : ""}`, url: "#agenda", tag: "soon-" + r.id });
+    }
+  }
+  await sql`delete from push_sent where at < now() - interval '3 days'`;
+  return sent;
+}
+
 // ---------- agenda .ics ----------
 const icsEsc = (s: unknown) => String(s ?? "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (m) => "\\" + m);
 const icsDate = (s: string) => s.replace(/-/g, "");
@@ -243,6 +283,7 @@ Deno.serve(async (req) => {
     if (!hook || req.headers.get("x-hook") !== hook) return json({ error: "interdit" }, 401);
     const p = await req.json();
     if (p.type === "daily") return json({ sent: await daily() });
+    if (p.type === "soon") return json({ sent: await soon() });
     if (p.type === "test") return json({ sent: await push(p.space_id, isRole(p.role) ? [p.role] : [], { title: "🔔 Notifications activées", body: "Tout fonctionne !", url: "#accueil" }) });
     return json({ sent: await onChange(p) });
   } catch (e) {

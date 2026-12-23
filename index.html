@@ -482,6 +482,7 @@ const JC=['Dim.','Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.'];
 const JL=['L','M','M','J','V','S','D'];
 const COLS={ocean:['Océan','#2f6fed'],soleil:['Soleil','#d99a00'],lavande:['Lavande','#8b5cf6'],corail:['Corail','#e5604a'],menthe:['Menthe','#14a37a']};
 const REP={never:'Jamais',week:'Chaque semaine',month:'Chaque mois',year:'Chaque année'};
+const REM={0:'Aucun',15:'15 min avant',30:'30 min avant',60:'1 h avant',120:'2 h avant',1440:'1 jour avant'};const remOf=e=>e.remind==null?60:+e.remind;
 const PCOL=['#6D4AFF','#FF7A3D','#14A37A','#2F7DF6','#E8457A','#D99A00','#0F8FA3','#8A8A93','#111827'];
 const EMO=['📅','🎂','🎁','❤️','🍽️','🍿','⛺','✈️','🏀','🏃','🐱','🐶','🩺','🛒','🥦','🍝','🍔','📚','🧳','🏠','🧹','🎉','🎬','☕','🚗','💼','💶','📺','🎵','🌿','🍷','🎮','🎨','🧺','🏖️','⛷️'];
 const SUG={ev:[['⛺','Randonnée'],['❤️','Dîner en amoureux'],['🍿','Cinéma']],li:[['🥦','Courses'],['🍝','Restaurants à tester'],['🍿','Films à regarder']],ex:[['🏠','Loyer'],['📺','Abonnement streaming'],['🛒','Courses de la semaine']],
@@ -1067,7 +1068,7 @@ function evDetail(id,d){const e=S.events[id];if(!e)return;d=(okDate(d)&&occStart
  const pic=evPic(e),im=pic?.img||'',src=pic?.src||'';enrich(e);
  sheet('Événement',`${im?`<div class="cover" style="background-image:url('${esc(im)}')">${credit(src)}</div>`:''}
 <div class="covbtns"><label class="btn ghost">${I.edit}${im?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" data-cover="${esc(e.id)}"></label>${e.imgq==='manual'||e.noap?`<button class="btn ghost" data-act="autocover" data-id="${esc(e.id)}">Photo auto</button>`:im?`${pic.act?`<button class="btn ghost" data-act="nextpic" data-id="${esc(e.id)}">Autre photo</button>`:''}<button class="btn ghost" data-act="nocover" data-id="${esc(e.id)}">Sans photo</button>`:''}</div>
-<div class="evd">${im?'':`<div class="tile">${esc(evEmo(e))}</div>`}<h3>${esc(e.title)}</h3><div class="chips"><span class="chip" style="--c:${ecol(e)}">${esc(when)}</span><span class="chip" style="--c:${ecol(e)}">${esc(hrs)}</span>${e.star?'<span class="chip" style="--c:#d99a00">⭐ Important</span>':''}</div>
+<div class="evd">${im?'':`<div class="tile">${esc(evEmo(e))}</div>`}<h3>${esc(e.title)}</h3><div class="chips"><span class="chip" style="--c:${ecol(e)}">${esc(when)}</span><span class="chip" style="--c:${ecol(e)}">${esc(hrs)}</span>${e.star?'<span class="chip" style="--c:#d99a00">⭐ Important</span>':''}${!allDay(e)&&e.start&&remOf(e)>0?`<span class="chip" style="--c:var(--mut)">🔔 ${esc(REM[remOf(e)]||remOf(e)+' min avant')}</span>`:''}</div>
 ${n>=0?`<p class="note" style="font-size:14.5px">${esc(inDays(d))}</p>`:dayDiff(today(),l)>=0?'<p class="note" style="font-size:14.5px">En cours</p>':''}</div>
 <div class="form">${e.place?`<div class="fv">${I.place}<span>Lieu</span><b>${esc(e.place)}</b></div>`:''}
 <div class="fv">${I.people}<span>Concerne</span><b>${whoAv(e.who)} ${esc(whoName(e.who))}</b></div>
@@ -1107,6 +1108,7 @@ function evForm(id,pre){const old=id&&S.events[id];const e=old?{...old}:{id:uid(
 <div class="f"><span class="av" id="f-dot" style="--c:${ecol(e)};width:18px;height:18px;border-radius:6px"></span><label for="f-color">Couleur</label><select id="f-color">${Object.entries(COLS).map(([k,[n]])=>`<option value="${k}"${k===e.color?' selected':''}>${n}</option>`).join('')}</select></div>
 <div class="f col"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${I.people}<span>Concerne</span></div>${seg('f-who',whoOpts(),e.who)}<div style="height:12px"></div></div>
 <div class="f">${I.rep}<label for="f-rep">Répéter</label><select id="f-rep">${Object.entries(REP).map(([k,n])=>`<option value="${k}"${k===e.repeat?' selected':''}>${n}</option>`).join('')}</select></div>
+<div class="f" id="f-remrow" ${ad?'hidden':''}>${I.bell}<label for="f-rem">Rappel</label><select id="f-rem">${Object.entries(REM).map(([k,n])=>`<option value="${k}"${+k===remOf(e)?' selected':''}>${n}</option>`).join('')}</select></div>
 <div class="f">${I.star}<label for="f-star">Important<br><small style="color:var(--mut)">Compte à rebours sur l'accueil</small></label><input type="checkbox" id="f-star" ${e.star?'checked':''}></div></div>
 <div class="form"><div class="f">${I.note}<textarea id="f-note" placeholder="Note" maxlength="1000" aria-label="Note">${esc(e.note)}</textarea></div></div>
 ${old?`<button class="btn danger" data-act="delev" data-id="${esc(e.id)}">Supprimer l'événement</button>`:''}`,
@@ -1114,7 +1116,7 @@ ${old?`<button class="btn danger" data-act="delev" data-id="${esc(e.id)}">Suppri
   const ad=$('#f-allday').checked,ed=okDate(val('f-edate'))?val('f-edate'):date,st=ad?'':val('f-start'),en=ad?'':val('f-end');
   if(ed<date){toast('La fin doit être après le début');return false}if(ed===date&&st&&en&&en<st){toast('L\'heure de fin est avant le début');return false}
   if(dayDiff(date,ed)>90){toast('90 jours maximum pour un événement');return false}
-  let o={...e,emoji:$('#f-emo').textContent,title:t,date,endDate:ed,allDay:ad||!st,start:st,end:en,place:val('f-place'),color:val('f-color'),who:segV('f-who')||'both',repeat:val('f-rep'),note:val('f-note'),star:$('#f-star').checked};
+  let o={...e,emoji:$('#f-emo').textContent,title:t,date,endDate:ed,allDay:ad||!st,start:st,end:en,place:val('f-place'),color:val('f-color'),who:segV('f-who')||'both',repeat:val('f-rep'),remind:+val('f-rem')||0,note:val('f-note'),star:$('#f-star').checked};
   o=old?touch(o):mk(o);ui.sel=date;put('events',o);toast(old?'Événement modifié':'Événement ajouté')});
  if(!old)setTimeout(()=>$('#f-title')?.focus(),250)}
 
@@ -1387,9 +1389,9 @@ document.addEventListener('click',ev=>{const t=ev.target;let el;
 });
 $('#sh-ok').addEventListener('click',async()=>{if(onSave&&(await onSave())!==false)closeSheet()});
 document.addEventListener('input',e=>{if(e.target.id==='f-q')doSearch(e.target.dataset.kind,e.target.value);if(e.target.id==='f-color')$('#f-dot').style.setProperty('--c',(COLS[e.target.value]||COLS.ocean)[1]);if(e.target.id==='newItem')dictated=false;if(e.target.id==='f-title'){const fe=$('#f-emo');if(fe&&fe.dataset.auto==='1'){const g=guessEmo(e.target.value)||'📅';if(fe.textContent!==g){fe.textContent=g;if(!RM())fe.animate([{transform:'scale(.6)'},{transform:'scale(1)'}],{duration:280,easing:'cubic-bezier(.2,1.6,.4,1)'})}}}
- if(e.target.id==='f-allday'){const h=e.target.checked;$('#f-start').hidden=h;$('#f-end').hidden=h}
+ if(e.target.id==='f-allday'){const h=e.target.checked;$('#f-start').hidden=h;$('#f-end').hidden=h;if($('#f-remrow'))$('#f-remrow').hidden=h}
  if(e.target.id==='f-date'){const a=e.target.value,b=$('#f-edate'),was=e.target.dataset.p||e.target.defaultValue;if(b&&okDate(a)){if(!okDate(b.value)||b.value===was||b.value<a)b.value=a;e.target.dataset.p=a}}});
-document.addEventListener('change',e=>{if(e.target.id==='f-allday'){const h=e.target.checked;$('#f-start').hidden=h;$('#f-end').hidden=h}const k=e.target.dataset?.photo;if(k){setPhoto(k,e.target.files?.[0]);e.target.value=''}if(e.target.dataset?.hphoto){setHomePhoto(e.target.files?.[0]);e.target.value=''}const cv=e.target.dataset?.cover;if(cv){setCover(cv,e.target.files?.[0]);e.target.value=''}const mm=e.target.dataset?.memo;if(mm){addMemories(mm,e.target.files);e.target.value=''}});
+document.addEventListener('change',e=>{if(e.target.id==='f-allday'){const h=e.target.checked;$('#f-start').hidden=h;$('#f-end').hidden=h;if($('#f-remrow'))$('#f-remrow').hidden=h}const k=e.target.dataset?.photo;if(k){setPhoto(k,e.target.files?.[0]);e.target.value=''}if(e.target.dataset?.hphoto){setHomePhoto(e.target.files?.[0]);e.target.value=''}const cv=e.target.dataset?.cover;if(cv){setCover(cv,e.target.files?.[0]);e.target.value=''}const mm=e.target.dataset?.memo;if(mm){addMemories(mm,e.target.files);e.target.value=''}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(e.key==='Enter'&&e.target.classList?.contains('ttl')&&onSave){e.preventDefault();$('#sh-ok').click()}});
 $('#composer').addEventListener('submit',e=>{e.preventDefault();const inp=$('#newItem'),t=inp.value.trim();if(!t||!ui.list)return;inp.value='';addItems(t,dictated);dictated=false;inp.focus()});
 let sx=null;
